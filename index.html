@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:;" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>KAOS — Notion-Style Avatar Maker</title>
+  <!-- Official KAOS SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23ffffff'/%3E%3Cg transform='translate(64 64) scale(0.82) translate(-64 -64)' fill='none' stroke='%23191919' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 62 C28 40 44 28 64 28 C70 28 76 29 81 31 C80 20 88 18 90 28 C96 17 106 22 98 34 C109 31 112 42 99 47 C101 52 101 57 100 62 C110 62 110 78 99 78 C96 96 82 106 64 106 C46 106 32 96 29 78 C18 78 18 62 28 62 Z'/%3E%3Ccircle cx='48' cy='66' r='4.8' fill='%23191919' stroke='none'/%3E%3Cpath d='M73 68 Q80 59 87 68'/%3E%3Cpath d='M62 59 C59 68 58 75 62 78 C65 80 69 79 71 77'/%3E%3Cpath d='M52 87 Q64 96 76 85'/%3E%3C/g%3E%3C/svg%3E" />
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS: Warm Ivory Paper (Default) & Ink Dark Mode
+       ========================================================================== */
+    :root, [data-theme="light"] {
+      --bg-outer: #e9e5dc;
+      --bg-app: #f7f5f0;
+      --bg-card: #ffffff;
+      --bg-surface: #f0ede6;
+      --bg-hover: #e6e2d8;
+      --border: #e2ddd2;
+      --border-strong: #cdc6b8;
+      --text-main: #191919;
+      --text-muted: #66635c;
+      --text-dim: #969187;
+      --accent: #191919;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(25, 25, 25, 0.08);
+      --pop: #e5485d;
+      --success: #1f9d63;
+      --danger: #d64557;
+      --stage-dot: rgba(25, 25, 25, 0.11);
+      --checker-a: #ffffff;
+      --checker-b: #f0ede6;
+      --shadow-sm: 0 2px 8px rgba(25, 25, 25, 0.06);
+      --shadow-md: 0 8px 24px rgba(25, 25, 25, 0.10);
+      --shadow-shell: 0 24px 60px rgba(25, 25, 25, 0.16);
+    }
+
+    [data-theme="dark"] {
+      --bg-outer: #0b0c0f;
+      --bg-app: #14161b;
+      --bg-card: #1c1f26;
+      --bg-surface: #252933;
+      --bg-hover: #2f3441;
+      --border: #2c313d;
+      --border-strong: #3e4556;
+      --text-main: #f2f4f8;
+      --text-muted: #9aa2b3;
+      --text-dim: #6c7486;
+      --accent: #f2f4f8;
+      --accent-fg: #14161b;
+      --accent-soft: rgba(242, 244, 248, 0.12);
+      --pop: #ff5c72;
+      --success: #3fc183;
+      --danger: #f06577;
+      --stage-dot: rgba(255, 255, 255, 0.10);
+      --checker-a: #242832;
+      --checker-b: #1b1e26;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --shadow-shell: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    :root {
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box; margin: 0; padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none; -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%; height: 100dvh; overflow: hidden;
+      background: var(--bg-outer); color: var(--text-main);
+      font-family: var(--font-sans); font-size: 13px; line-height: 1.35;
+      -webkit-font-smoothing: antialiased;
+      touch-action: manipulation;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    input, select, textarea, button { font-family: inherit; font-size: inherit; color: inherit; }
+    input[type="text"], select, textarea {
+      background: var(--bg-surface); border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); padding: 8px 10px; outline: none;
+      user-select: text; -webkit-user-select: text;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    button {
+      background: var(--bg-surface); border: 1.5px solid transparent;
+      border-radius: var(--radius-md); padding: 8px 12px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      font-weight: 600; color: var(--text-main); white-space: nowrap; flex-shrink: 0;
+      transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.14s, border-color 0.14s, opacity 0.14s;
+    }
+    button:active:not(:disabled) { transform: scale(0.95); }
+    button:disabled { opacity: 0.34; cursor: not-allowed; }
+    button.primary { background: var(--accent); color: var(--accent-fg); }
+    button.outline { background: var(--bg-card); border-color: var(--border-strong); }
+    button.icon-btn { width: 34px; height: 34px; padding: 0; border-radius: var(--radius-pill); background: transparent; }
+    button.icon-btn:hover:not(:disabled) { background: var(--bg-surface); }
+
+    svg.ico {
+      width: 18px; height: 18px; stroke: currentColor; fill: none;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+    }
+    svg.ico-sm { width: 15px; height: 15px; }
+
+    .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+
+    /* ==========================================================================
+       MOBILE-FIRST APP SHELL
+       ========================================================================== */
+    .app-shell {
+      width: 100%; height: 100dvh;
+      background: var(--bg-app);
+      display: flex; flex-direction: column;
+      position: relative; overflow: hidden;
+    }
+
+    @media (min-width: 520px) {
+      .app-shell {
+        max-width: 450px;
+        height: min(94dvh, 880px);
+        border-radius: 30px;
+        border: 1.5px solid var(--border-strong);
+        box-shadow: var(--shadow-shell);
+      }
+    }
+
+    /* ==========================================================================
+       COMPACT TOP BAR (50px)
+       ========================================================================== */
+    .top-bar {
+      height: 50px; padding: 0 10px 0 12px;
+      background: var(--bg-card); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      flex-shrink: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 6px; }
+    .brand-mark { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; color: var(--text-main); }
+    .brand-name { font-weight: 900; font-size: 16px; letter-spacing: 1.4px; }
+
+    .top-actions { display: flex; align-items: center; gap: 2px; }
+    .btn-export-top {
+      height: 32px; padding: 0 11px; font-size: 11.5px; border-radius: var(--radius-pill);
+      margin-left: 3px;
+    }
+
+    /* ==========================================================================
+       UPPER STAGE: INTERACTIVE AVATAR PREVIEW
+       ========================================================================== */
+    .stage-area {
+      flex: 0 0 40%; min-height: 226px; max-height: 344px;
+      position: relative; overflow: hidden;
+      background-color: var(--bg-app);
+      background-image: radial-gradient(var(--stage-dot) 1.4px, transparent 1.4px);
+      background-size: 18px 18px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 10px 12px 54px;
+    }
+
+    .stage-float-top {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      display: flex; align-items: center; justify-content: space-between;
+      pointer-events: none; z-index: 10;
+    }
+
+    .pill-group {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-pill); padding: 3px;
+      display: inline-flex; align-items: center; gap: 2px;
+      box-shadow: var(--shadow-sm); pointer-events: auto;
+    }
+    .pill-group button {
+      height: 26px; padding: 0 9px; font-size: 11px; border-radius: var(--radius-pill);
+      background: transparent; color: var(--text-muted); border: none;
+    }
+    .pill-group button.active {
+      background: var(--accent); color: var(--accent-fg);
+    }
+
+    .avatar-wrap {
+      width: min(52vw, 200px); height: min(52vw, 200px);
+      position: relative; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    @media (min-width: 520px) {
+      .avatar-wrap { width: 200px; height: 200px; }
+    }
+
+    .avatar-frame {
+      width: 100%; height: 100%;
+      background: repeating-conic-gradient(var(--checker-a) 0% 25%, var(--checker-b) 0% 50%) 50% / 16px 16px;
+      border: 2.5px solid var(--text-main);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      transition: border-radius 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+      will-change: transform;
+    }
+    .avatar-frame.mask-circle { border-radius: 50%; }
+    .avatar-frame.mask-rounded { border-radius: 34px; }
+    .avatar-frame.mask-square { border-radius: 10px; }
+    .avatar-frame svg { width: 100%; height: 100%; display: block; }
+
+    .anim-bounce { animation: popBounce 0.32s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .anim-squish { animation: tapSquish 0.36s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes popBounce {
+      0% { transform: scale(0.94); }
+      55% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+    @keyframes tapSquish {
+      0% { transform: scale(1, 1); }
+      30% { transform: scale(1.08, 0.90); }
+      65% { transform: scale(0.95, 1.05); }
+      100% { transform: scale(1, 1); }
+    }
+    .spin-dice { animation: spinDice 0.38s ease; }
+    @keyframes spinDice {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(190deg) scale(1.2); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    .stage-float-bottom {
+      position: absolute; bottom: 10px; left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      z-index: 10;
+    }
+    .btn-shuffle {
+      height: 38px; padding: 0 18px; border-radius: var(--radius-pill);
+      background: var(--accent); color: var(--accent-fg);
+      box-shadow: var(--shadow-md); font-size: 13px; font-weight: 700;
+    }
+    .btn-save-gal {
+      height: 38px; padding: 0 14px; border-radius: var(--radius-pill);
+      background: var(--bg-card); border: 1.5px solid var(--border-strong);
+      box-shadow: var(--shadow-sm); font-size: 12px;
+    }
+    .btn-save-gal.saved { border-color: var(--pop); color: var(--pop); }
+
+    /* ==========================================================================
+       LOWER SHEET: THUMB-REACHABLE EDITOR
+       ========================================================================== */
+    .editor-sheet {
+      flex: 1; min-height: 0;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.05);
+      display: flex; flex-direction: column;
+      overflow: hidden; z-index: 15;
+    }
+
+    .sheet-panel {
+      flex: 1; min-height: 0;
+      display: none; flex-direction: column; overflow: hidden;
+    }
+    .sheet-panel.active { display: flex; }
+
+    .cat-bar {
+      display: flex; align-items: center; gap: 6px;
+      padding: 10px 12px 8px;
+      overflow-x: auto; flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .cat-pill {
+      height: 34px; padding: 0 13px; border-radius: var(--radius-pill);
+      background: var(--bg-surface); color: var(--text-muted);
+      font-size: 12px; font-weight: 700;
+    }
+    .cat-pill.active { background: var(--accent); color: var(--accent-fg); }
+
+    .parts-subbar {
+      display: flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-bottom: 1px solid var(--border);
+      background: var(--bg-app); flex-shrink: 0;
+    }
+    .btn-lock-cat {
+      height: 30px; padding: 0 10px; font-size: 11px; border-radius: var(--radius-pill);
+      background: var(--bg-card); border: 1px solid var(--border-strong); color: var(--text-muted);
+    }
+    .btn-lock-cat.locked {
+      background: var(--accent); color: var(--accent-fg); border-color: var(--accent);
+    }
+    .parts-subbar select {
+      height: 30px; padding: 0 8px; font-size: 11px; border-radius: var(--radius-pill);
+      background: var(--bg-card); flex: 1; min-width: 0;
+    }
+    .parts-subbar input {
+      height: 30px; padding: 0 10px; font-size: 11px; border-radius: var(--radius-pill);
+      background: var(--bg-card); width: 92px;
+    }
+
+    .sheet-scroll {
+      flex: 1; min-height: 0; overflow-y: auto;
+      padding: 10px 12px 16px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .thumb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .thumb-card {
+      background: var(--bg-app); border: 2px solid transparent;
+      border-radius: var(--radius-md); padding: 6px;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      min-height: 92px; width: 100%;
+    }
+    .thumb-card.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .thumb-svg {
+      width: 68px; height: 68px; border-radius: 10px; overflow: hidden;
+      background: var(--bg-card); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .thumb-svg svg { width: 100%; height: 100%; display: block; }
+    .thumb-label {
+      font-size: 10.5px; font-weight: 700; color: var(--text-main);
+      width: 100%; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    /* Color Tab */
+    .mood-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .mood-btn {
+      height: 38px; font-size: 11.5px; border-radius: var(--radius-sm);
+      background: var(--bg-surface); border: 1.5px solid transparent;
+      justify-content: flex-start; padding: 0 10px;
+    }
+    .mood-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+    .mood-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(128,128,128,0.4); flex-shrink: 0; }
+
+    .target-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 12px; }
+    .target-btn {
+      flex-direction: column; gap: 3px; padding: 6px 2px; font-size: 10px;
+      background: var(--bg-surface); border-radius: var(--radius-sm);
+    }
+    .target-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+    .target-dot { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid rgba(128,128,128,0.45); }
+
+    .swatch-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; margin-bottom: 12px; }
+    .swatch-btn {
+      aspect-ratio: 1; padding: 0; border-radius: 50%;
+      border: 2px solid rgba(128,128,128,0.28); width: 100%;
+    }
+    .swatch-btn.active { transform: scale(1.12); border-color: var(--accent); box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--accent); }
+
+    .custom-color-bar {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--bg-surface); padding: 8px 10px; border-radius: var(--radius-md);
+    }
+    .custom-color-bar input[type="color"] {
+      width: 34px; height: 34px; border: none; background: transparent; cursor: pointer; padding: 0;
+    }
+
+    /* Tune Tab */
+    .tune-card {
+      background: var(--bg-app); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 12px; margin-bottom: 10px;
+    }
+    .slider-item { margin-bottom: 12px; }
+    .slider-item:last-child { margin-bottom: 0; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+    .slider-head span:last-child { font-family: var(--font-mono); color: var(--text-muted); }
+    input[type="range"] { width: 100%; height: 6px; accent-color: var(--accent); cursor: pointer; }
+    .toggle-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; background: var(--bg-app); border: 1px solid var(--border);
+      border-radius: var(--radius-md); margin-bottom: 8px; font-weight: 700;
+    }
+
+    /* Gallery Tab */
+    .seg-bar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+      padding: 8px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .seg-bar button { height: 34px; border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-muted); }
+    .seg-bar button.active { background: var(--accent); color: var(--accent-fg); }
+
+    .gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .gal-card {
+      background: var(--bg-app); border: 1.5px solid var(--border);
+      border-radius: var(--radius-md); padding: 8px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .gal-thumb {
+      width: 108px; height: 108px; border-radius: 14px; overflow: hidden;
+      background: var(--bg-card); border: 1px solid var(--border); cursor: pointer;
+    }
+    .gal-thumb svg { width: 100%; height: 100%; display: block; }
+    .gal-foot { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .gal-name { font-size: 11.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gal-del {
+      width: 26px; height: 26px; padding: 0; border-radius: 50%;
+      background: var(--bg-surface); color: var(--danger); font-size: 12px;
+    }
+
+    /* Packs Tab */
+    .pack-item {
+      background: var(--bg-app); border: 1.5px solid var(--border);
+      border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .pack-item.off { opacity: 0.55; }
+    .pack-info { flex: 1; min-width: 0; }
+    .pack-title { font-weight: 800; font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
+    .pack-count { font-size: 10px; font-family: var(--font-mono); padding: 1px 6px; border-radius: 999px; background: var(--bg-surface); color: var(--text-muted); }
+    .pack-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .pack-toggle { height: 32px; min-width: 54px; border-radius: var(--radius-pill); font-size: 11.5px; }
+    .pack-toggle.on { background: var(--accent); color: var(--accent-fg); }
+
+    /* ==========================================================================
+       BOTTOM NAVIGATION BAR
+       ========================================================================== */
+    .bottom-nav {
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      background: var(--bg-card); border-top: 1px solid var(--border);
+      padding: 6px 4px calc(6px + var(--safe-bottom));
+      flex-shrink: 0; z-index: 20;
+    }
+    .nav-btn {
+      flex-direction: column; gap: 3px; padding: 4px 2px;
+      background: transparent; border: none; border-radius: var(--radius-sm);
+      color: var(--text-dim); font-size: 10px; font-weight: 700;
+    }
+    .nav-btn.active { color: var(--text-main); }
+    .nav-btn.active svg { stroke-width: 2.4; }
+
+    /* ==========================================================================
+       BOTTOM SHEET MODALS (Explicit Close Only)
+       ========================================================================== */
+    .sheet-backdrop {
+      position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(3px);
+      display: none; align-items: flex-end; justify-content: center; z-index: 100;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%; max-height: 90%; background: var(--bg-card);
+      border-radius: 24px 24px 0 0; border-top: 1px solid var(--border-strong);
+      display: flex; flex-direction: column; overflow: hidden;
+      animation: slideUp 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-head {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-weight: 800; font-size: 14px;
+    }
+    .modal-body {
+      padding: 14px 16px calc(16px + var(--safe-bottom));
+      overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+    }
+    .export-img-box {
+      background: repeating-conic-gradient(var(--checker-a) 0% 25%, var(--checker-b) 0% 50%) 50% / 16px 16px;
+      border: 1.5px solid var(--border); border-radius: var(--radius-md);
+      padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .export-img-box img {
+      width: 176px; height: 176px; object-fit: contain;
+      user-select: auto; -webkit-user-select: auto; -webkit-touch-callout: default;
+    }
+    .export-hint { font-size: 11px; color: var(--text-muted); text-align: center; }
+    .opt-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .opt-row select { width: 100%; font-size: 11.5px; }
+    .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .action-grid button { height: 42px; font-size: 12.5px; }
+
+    /* Toast */
+    .toast-wrap {
+      position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      z-index: 200; pointer-events: none; width: 90%;
+    }
+    .toast {
+      background: var(--text-main); color: var(--bg-card);
+      padding: 8px 16px; border-radius: var(--radius-pill);
+      font-size: 12px; font-weight: 700; box-shadow: var(--shadow-md);
+      animation: toastPop 0.18s ease;
+    }
+    @keyframes toastPop { from { opacity: 0; transform: translateY(-8px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-mark" id="brandMark"></div>
+        <span class="brand-name">KAOS</span>
+      </div>
+      <div class="top-actions">
+        <button id="btnUndo" class="icon-btn" title="元に戻す"></button>
+        <button id="btnRedo" class="icon-btn" title="やり直す"></button>
+        <button id="btnTopRandom" class="icon-btn" title="ランダム生成"></button>
+        <button id="btnTheme" class="icon-btn" title="テーマ切替"></button>
+        <button id="btnExportOpen" class="primary btn-export-top">保存 / 共有</button>
+      </div>
+    </header>
+
+    <!-- UPPER STAGE -->
+    <section class="stage-area">
+      <div class="stage-float-top">
+        <div class="pill-group" id="maskGroup">
+          <button data-mask="circle" class="active">丸</button>
+          <button data-mask="rounded">角丸</button>
+          <button data-mask="square">四角</button>
+        </div>
+        <div class="pill-group" id="quickModeGroup">
+          <button data-mode="classic" class="active">白黒</button>
+          <button data-mode="paper">紙</button>
+          <button data-mode="tint">色</button>
+        </div>
+      </div>
+
+      <div class="avatar-wrap" id="avatarTapArea" title="タップでリアクション！">
+        <div class="avatar-frame mask-circle" id="avatarFrame"></div>
+      </div>
+
+      <div class="stage-float-bottom">
+        <button id="btnShuffle" class="btn-shuffle"></button>
+        <button id="btnSaveGallery" class="btn-save-gal"></button>
+      </div>
+    </section>
+
+    <!-- LOWER SHEET -->
+    <section class="editor-sheet">
+      <!-- PANEL 1: PARTS -->
+      <div class="sheet-panel active" id="panel-parts">
+        <div class="cat-bar no-scrollbar" id="catBar"></div>
+        <div class="parts-subbar">
+          <button id="btnLockCat" class="btn-lock-cat" title="ランダム時にこのパーツを固定"></button>
+          <select id="packFilter"></select>
+          <input type="text" id="partSearch" placeholder="検索..." maxlength="32" />
+        </div>
+        <div class="sheet-scroll">
+          <div class="thumb-grid" id="partsGrid"></div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: COLOR -->
+      <div class="sheet-panel" id="panel-color">
+        <div class="sheet-scroll">
+          <div style="font-size:11px;font-weight:800;color:var(--text-muted);margin-bottom:6px;">カラーモード</div>
+          <div class="mood-grid" id="moodGrid"></div>
+          <div style="font-size:11px;font-weight:800;color:var(--text-muted);margin-bottom:6px;">部位カラー</div>
+          <div class="target-row" id="colorTargets"></div>
+          <div class="swatch-grid" id="swatchGrid"></div>
+          <div class="custom-color-bar">
+            <input type="color" id="colorPicker" value="#191919" />
+            <input type="text" id="colorHex" value="#191919" maxlength="7" style="width:92px;font-family:var(--font-mono);" />
+            <span id="colorTargetName" style="font-size:11.5px;color:var(--text-muted);margin-left:auto;font-weight:700;">インク</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 3: TUNE -->
+      <div class="sheet-panel" id="panel-tune">
+        <div class="sheet-scroll">
+          <div class="tune-card">
+            <div class="slider-item">
+              <div class="slider-head"><span>線の太さ</span><span id="valStroke">4.5px</span></div>
+              <input type="range" id="rngStroke" min="2.5" max="6" step="0.5" value="4.5" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span>目の高さ</span><span id="valEyeY">0</span></div>
+              <input type="range" id="rngEyeY" min="-16" max="16" value="0" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span>目のサイズ</span><span id="valEyeScale">100%</span></div>
+              <input type="range" id="rngEyeScale" min="80" max="125" value="100" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span>眉の高さ</span><span id="valBrowY">0</span></div>
+              <input type="range" id="rngBrowY" min="-14" max="14" value="0" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span>口の高さ</span><span id="valMouthY">0</span></div>
+              <input type="range" id="rngMouthY" min="-14" max="14" value="0" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span>全体サイズ</span><span id="valScale">100%</span></div>
+              <input type="range" id="rngScale" min="82" max="115" value="100" />
+            </div>
+          </div>
+
+          <div class="toggle-bar">
+            <span>左右反転</span>
+            <button id="btnFlipH" class="outline" style="height:30px;padding:0 14px;">OFF</button>
+          </div>
+          <div class="toggle-bar">
+            <span>シェーディング（影）</span>
+            <button id="btnShade" class="outline" style="height:30px;padding:0 14px;">ON</button>
+          </div>
+          <button id="btnResetTune" class="outline" style="width:100%;height:38px;margin-top:4px;">調整をリセット</button>
+        </div>
+      </div>
+
+      <!-- PANEL 4: GALLERY -->
+      <div class="sheet-panel" id="panel-gallery">
+        <div class="seg-bar" id="galSegBar">
+          <button data-seg="presets" class="active">プリセット (10)</button>
+          <button data-seg="saved" id="btnSegSaved">マイ保存 (0)</button>
+        </div>
+        <div class="sheet-scroll">
+          <div class="gallery-grid" id="galleryGrid"></div>
+        </div>
+      </div>
+
+      <!-- PANEL 5: PACKS & CUSTOM SVG -->
+      <div class="sheet-panel" id="panel-packs">
+        <div class="sheet-scroll">
+          <div style="display:flex;gap:6px;margin-bottom:10px;">
+            <button id="btnOpenBuilder" class="primary" style="flex:1;height:38px;font-size:12px;">＋ カスタムSVG作成</button>
+            <button id="btnImportPack" class="outline" style="height:38px;font-size:12px;">JSON読込</button>
+            <input type="file" id="packFileInput" accept=".json,application/json" style="display:none" />
+          </div>
+          <div id="packsList"></div>
+          <button id="btnExportTpl" class="outline" style="width:100%;height:36px;font-size:11.5px;margin-top:4px;">拡張パック用テンプレートJSONを保存</button>
+        </div>
+      </div>
+
+      <!-- BOTTOM NAVIGATION BAR -->
+      <nav class="bottom-nav" id="bottomNav">
+        <button class="nav-btn active" data-tab="parts"></button>
+        <button class="nav-btn" data-tab="color"></button>
+        <button class="nav-btn" data-tab="tune"></button>
+        <button class="nav-btn" data-tab="gallery"></button>
+        <button class="nav-btn" data-tab="packs"></button>
+      </nav>
+    </section>
+
+    <!-- EXPORT & SHARE BOTTOM SHEET (Explicit Close Only) -->
+    <div class="sheet-backdrop" id="exportSheet">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <span>保存 / 共有</span>
+          <button id="btnCloseExport" class="icon-btn" title="閉じる"></button>
+        </div>
+        <div class="modal-body">
+          <div class="export-img-box">
+            <img id="exportPreviewImg" alt="Avatar Preview" />
+            <div class="export-hint">画像を長押ししてカメラロールに保存することもできます</div>
+          </div>
+
+          <div class="opt-row">
+            <select id="expSize">
+              <option value="256">256 px</option>
+              <option value="512">512 px</option>
+              <option value="1024" selected>1024 px</option>
+              <option value="2048">2048 px</option>
+            </select>
+            <select id="expMask">
+              <option value="circle">丸</option>
+              <option value="rounded">角丸</option>
+              <option value="square">四角</option>
+            </select>
+            <select id="expBg">
+              <option value="current">現在の背景</option>
+              <option value="transparent">背景透過</option>
+              <option value="white">白背景</option>
+            </select>
+          </div>
+
+          <label style="display:flex;align-items:center;justify-content:space-between;background:var(--bg-surface);padding:8px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:700;cursor:pointer;">
+            <span>右下に「KAOS」透かしを入れる</span>
+            <input type="checkbox" id="expWatermark" style="width:16px;height:16px;accent-color:var(--accent);" />
+          </label>
+
+          <button id="btnWebShare" class="primary" style="width:100%;height:44px;font-size:13.5px;"></button>
+
+          <div class="action-grid">
+            <button id="btnDlPng" class="outline">PNG保存</button>
+            <button id="btnDlSvg" class="outline">SVG保存</button>
+          </div>
+          <div class="action-grid">
+            <button id="btnCopySvg" class="outline">SVGコピー</button>
+            <button id="btnSaveJson" class="outline">JSON保存</button>
+          </div>
+          <button id="btnLoadJson" class="outline" style="width:100%;height:38px;font-size:12px;">JSONプロジェクトを読み込む</button>
+          <input type="file" id="projFileInput" accept=".json,application/json" style="display:none" />
+        </div>
+      </div>
+    </div>
+
+    <!-- CUSTOM SVG PART BUILDER SHEET (Explicit Close Only) -->
+    <div class="sheet-backdrop" id="builderSheet">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <span>カスタムSVGパーツ作成</span>
+          <button id="btnCloseBuilder" class="icon-btn" title="閉じる"></button>
+        </div>
+        <div class="modal-body">
+          <div style="display:flex;gap:8px;">
+            <select id="bldCat" style="flex:1;"></select>
+            <input type="text" id="bldName" placeholder="パーツ名 (例: 星ピン)" maxlength="32" style="flex:1;" />
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <div id="bldPreview" style="width:96px;height:96px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg-app);flex-shrink:0;overflow:hidden;"></div>
+            <div style="font-size:11px;color:var(--text-muted);line-height:1.45;">
+              viewBox <code>0 0 512 512</code> 基準でSVGタグを入力（最大16KB）。<br/>
+              変数: <code>{{ink}}</code> <code>{{skin}}</code> <code>{{hair}}</code> <code>{{clothes}}</code> <code>{{accent}}</code> <code>{{sw}}</code>
+            </div>
+          </div>
+          <textarea id="bldSvg" rows="4" style="font-family:var(--font-mono);font-size:11px;" placeholder='<circle cx="190" cy="184" r="14" fill="{{accent}}" stroke="{{ink}}" stroke-width="{{sw}}"/>'></textarea>
+          <div style="display:flex;gap:8px;">
+            <button id="bldSample" class="outline" style="flex:1;height:40px;">サンプル入力</button>
+            <button id="bldSave" class="primary" style="flex:1.5;height:40px;">登録して適用</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOASTS -->
+    <div class="toast-wrap" id="toastWrap"></div>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    /* ==========================================================================
+       SECURITY LAYER: Limits, Validators, Safe JSON, Strict SVG Sanitizer
+       ========================================================================== */
+    const SEC = Object.freeze({
+      MAX_JSON_BYTES: 1024 * 1024, // 1MB
+      MAX_SVG_BYTES: 16 * 1024,    // 16KB
+      MAX_SVG_DEPTH: 8,
+      MAX_SVG_NODES: 120,
+      MAX_NAME_LEN: 40,
+      MAX_DESC_LEN: 120,
+      ID_RE: /^[a-zA-Z0-9_-]{1,64}$/,
+      HEX_RE: /^#[0-9a-fA-F]{6}$/,
+      FORBIDDEN_KEYS: new Set(["__proto__", "constructor", "prototype"]),
+      ALLOWED_TAGS: new Set(["g", "path", "circle", "ellipse", "rect", "line", "polyline", "polygon"]),
+      ALLOWED_ATTRS: new Set([
+        "d", "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height",
+        "x1", "y1", "x2", "y2", "points", "fill", "stroke", "stroke-width",
+        "stroke-linecap", "stroke-linejoin", "stroke-dasharray",
+        "opacity", "fill-opacity", "stroke-opacity", "transform"
+      ]),
+      TRANSFORM_RE: /^(\s*(translate|scale|rotate|skewX|skewY|matrix)\s*\(\s*[-+0-9.,\s]+\)\s*)+$/,
+      COLOR_ATTR_RE: /^(none|transparent|currentColor|#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})$/i,
+      NUM_ATTR_RE: /^[-+]?[0-9]*\.?[0-9]+%?$/,
+      DASH_RE: /^[0-9.,\s]+$/,
+      POINTS_RE: /^[-+0-9.,\s]+$/,
+      PATH_D_RE: /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s+-]+$/
+    });
+
+    function clampNum(val, min, max, fallback) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.max(min, Math.min(max, n));
+    }
+
+    function sanitizeHex(val, fallback = "#191919") {
+      return (typeof val === "string" && SEC.HEX_RE.test(val.trim())) ? val.trim().toLowerCase() : fallback;
+    }
+
+    function sanitizeId(val, fallbackPrefix = "id") {
+      if (typeof val === "string" && SEC.ID_RE.test(val.trim())) return val.trim();
+      return `${fallbackPrefix}_${uid()}`;
+    }
+
+    function sanitizeText(val, maxLen = SEC.MAX_NAME_LEN, fallback = "") {
+      if (typeof val !== "string") return fallback;
+      const trimmed = val.replace(/[\u0000-\u001F\u007F]/g, "").trim();
+      return trimmed ? trimmed.slice(0, maxLen) : fallback;
+    }
+
+    function safeJsonParse(rawText) {
+      if (typeof rawText !== "string") throw new Error("Invalid JSON input");
+      if (rawText.length > SEC.MAX_JSON_BYTES) throw new Error("File size exceeds 1MB limit");
+      return JSON.parse(rawText, (key, value) => {
+        if (SEC.FORBIDDEN_KEYS.has(key)) return undefined;
+        return value;
+      });
+    }
+
+    function escapeAttr(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function isSafeAttrValue(name, val) {
+      if (typeof val !== "string" || val.length > 4096) return false;
+      const v = val.trim();
+      if (!v) return false;
+      const lower = v.toLowerCase();
+      if (lower.includes("javascript:") || lower.includes("data:") || lower.includes("vbscript:") || lower.includes("url(") || lower.includes("expression(")) {
+        return false;
+      }
+      if (name === "fill" || name === "stroke") return SEC.COLOR_ATTR_RE.test(v);
+      if (name === "transform") return SEC.TRANSFORM_RE.test(v);
+      if (name === "d") return SEC.PATH_D_RE.test(v);
+      if (name === "points") return SEC.POINTS_RE.test(v);
+      if (name === "stroke-dasharray") return SEC.DASH_RE.test(v);
+      if (name === "stroke-linecap") return /^(butt|round|square)$/.test(v);
+      if (name === "stroke-linejoin") return /^(miter|round|bevel)$/.test(v);
+      if (["cx", "cy", "r", "rx", "ry", "x", "y", "width", "height", "x1", "y1", "x2", "y2", "stroke-width", "opacity", "fill-opacity", "stroke-opacity"].includes(name)) {
+        return SEC.NUM_ATTR_RE.test(v);
+      }
+      return false;
+    }
+
+    /**
+     * Strict Whitelist SVG Sanitizer using DOMParser('image/svg+xml')
+     */
+    function sanitizeSvgSnippet(rawSvg) {
+      if (typeof rawSvg !== "string") return "";
+      if (rawSvg.length > SEC.MAX_SVG_BYTES) return "";
+      const wrapped = `<svg xmlns="http://www.w3.org/2000/svg">${rawSvg}</svg>`;
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(wrapped, "image/svg+xml");
+      if (doc.querySelector("parsererror")) return "";
+
+      let nodeCount = 0;
+      const serializeNode = (el, depth) => {
+        if (depth > SEC.MAX_SVG_DEPTH || nodeCount >= SEC.MAX_SVG_NODES) return "";
+        const tag = el.localName ? el.localName.toLowerCase() : "";
+        if (!SEC.ALLOWED_TAGS.has(tag)) return "";
+        nodeCount++;
+
+        let attrStr = "";
+        for (const attr of Array.from(el.attributes)) {
+          const aName = attr.name.toLowerCase();
+          if (aName.startsWith("on") || !SEC.ALLOWED_ATTRS.has(aName)) continue;
+          if (!isSafeAttrValue(aName, attr.value)) continue;
+          attrStr += ` ${aName}="${escapeAttr(attr.value.trim())}"`;
+        }
+
+        let childrenStr = "";
+        if (tag === "g") {
+          for (const child of Array.from(el.children)) {
+            childrenStr += serializeNode(child, depth + 1);
+          }
+          return `<g${attrStr}>${childrenStr}</g>`;
+        }
+        return `<${tag}${attrStr}/>`;
+      };
+
+      const root = doc.documentElement;
+      if (!root || root.localName.toLowerCase() !== "svg") return "";
+      let out = "";
+      for (const child of Array.from(root.children)) {
+        out += serializeNode(child, 1);
+      }
+      return out;
+    }
+
+    /* ==========================================================================
+       ICONS & UTILITIES
+       ========================================================================== */
+    const ICONS = Object.freeze({
+      logo: `<svg viewBox="0 0 128 128" width="28" height="28" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="KAOS"><path d="M28 62 C28 40 44 28 64 28 C70 28 76 29 81 31 C80 20 88 18 90 28 C96 17 106 22 98 34 C109 31 112 42 99 47 C101 52 101 57 100 62 C110 62 110 78 99 78 C96 96 82 106 64 106 C46 106 32 96 29 78 C18 78 18 62 28 62 Z"/><circle cx="48" cy="66" r="4.6" fill="currentColor" stroke="none"/><path d="M73 68 Q80 59 87 68"/><path d="M62 59 C59 68 58 75 62 78 C65 80 69 79 71 77"/><path d="M52 87 Q64 96 76 85"/></svg>`,
+      undo: `<svg class="ico" viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>`,
+      redo: `<svg class="ico" viewBox="0 0 24 24"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>`,
+      sun: `<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`,
+      moon: `<svg class="ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+      dice: `<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/></svg>`,
+      heart: `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+      share: `<svg class="ico" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>`,
+      close: `<svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+      lock: `<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+      unlock: `<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`,
+      tabParts: `<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg>`,
+      tabColor: `<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="15" r="1.2" fill="currentColor"/></svg>`,
+      tabTune: `<svg class="ico" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg>`,
+      tabGallery: `<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+      tabPacks: `<svg class="ico" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>`
+    });
+
+    const uid = () => Math.random().toString(36).slice(2, 9);
+    const pickRandom = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    function showToast(msg) {
+      const wrap = document.getElementById("toastWrap");
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = String(msg);
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0"; el.style.transition = "opacity 0.2s";
+        setTimeout(() => el.remove(), 220);
+      }, 2100);
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function applyTemplate(str, ctx) {
+      if (typeof str !== "string") return "";
+      return str
+        .replace(/\{\{ink\}\}/g, sanitizeHex(ctx.ink, "#191919"))
+        .replace(/\{\{skin\}\}/g, sanitizeHex(ctx.skin, "#ffffff"))
+        .replace(/\{\{hair\}\}/g, sanitizeHex(ctx.hair, "#191919"))
+        .replace(/\{\{clothes\}\}/g, sanitizeHex(ctx.clothes, "#191919"))
+        .replace(/\{\{accent\}\}/g, sanitizeHex(ctx.accent, "#191919"))
+        .replace(/\{\{bg\}\}/g, sanitizeHex(ctx.bg, "#ffffff"))
+        .replace(/\{\{sw\}\}/g, String(clampNum(ctx.strokeWidth, 2.5, 6, 4.5)));
+    }
+
+    const st = (c, m = 1) => `stroke="${c.ink}" stroke-width="${(c.strokeWidth * m).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"`;
+    const hi = (c, m = 0.65) => `fill="none" stroke="${c.skin === "#ffffff" ? "#ffffff" : "#faf6ee"}" stroke-width="${(c.strokeWidth * m).toFixed(1)}" stroke-linecap="round" opacity="0.88"`;
+
+    /* ==========================================================================
+       MOOD PRESETS & COLOR SWATCHES
+       ========================================================================== */
+    const COLOR_MOODS = [
+      { id: "classic", name: "モノクロ", dot: "#191919", colors: { ink: "#191919", skin: "#ffffff", hair: "#191919", clothes: "#191919", accent: "#191919", bg: "#ffffff" } },
+      { id: "paper",   name: "ウォーム", dot: "#e6dfd3", colors: { ink: "#242424", skin: "#faf6ee", hair: "#242424", clothes: "#2c2c2c", accent: "#7c6855", bg: "#efeae0" } },
+      { id: "tint",    name: "カラー",   dot: "#3b82f6", colors: { ink: "#182234", skin: "#fff5f0", hair: "#2b2d42", clothes: "#2563eb", accent: "#e5485d", bg: "#e0f2fe" } }
+    ];
+
+    const COLOR_TARGETS = [
+      { key: "ink",     label: "インク", swatches: ["#191919", "#242424", "#0f172a", "#3d2c22", "#1e3a8a", "#4c1d95", "#7f1d1d", "#14532d"] },
+      { key: "skin",    label: "肌",     swatches: ["#ffffff", "#faf6ee", "#fff0e5", "#ffdfc4", "#f3c5a2", "#e2ad84", "#c68b59", "#8d5b3e"] },
+      { key: "hair",    label: "髪",     swatches: ["#191919", "#242424", "#3d2c24", "#6b4423", "#a16207", "#475569", "#94a3b8", "#3b82f6", "#be123c", "#0f766e", "#7c3aed", "#d97706", "#334155", "#e2e8f0", "#1e293b", "#52525b"] },
+      { key: "clothes", label: "服",     swatches: ["#191919", "#ffffff", "#f2eee6", "#334155", "#2563eb", "#0f766e", "#e11d48", "#d97706", "#7c3aed", "#ec4899", "#10b981", "#64748b", "#f59e0b", "#1e293b", "#fb7185", "#38bdf8"] },
+      { key: "accent",  label: "差し色", swatches: ["#191919", "#e5485d", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4", "#7c6855", "#ef4444", "#84cc16", "#f97316", "#6366f1", "#14b8a6", "#64748b", "#ffffff"] },
+      { key: "bg",      label: "背景",   swatches: ["#ffffff", "#faf8f4", "#efeae0", "#e2e8f0", "#dbeafe", "#fce7f3", "#dcfce7", "#fef3c7", "#ede9fe", "#ffedd5", "#ccfbf1", "#ffe4e6", "#191919", "#1e293b", "#334155", "#f1f5f9"] }
+    ];
+
+    /* ==========================================================================
+       CORE MICROKERNEL (Encapsulated in IIFE Closure)
+       ========================================================================== */
+    class EventBus {
+      constructor() { this.map = new Map(); }
+      on(ev, fn) { if (!this.map.has(ev)) this.map.set(ev, new Set()); this.map.get(ev).add(fn); }
+      emit(ev, data) { this.map.get(ev)?.forEach((fn) => { try { fn(data); } catch (e) { console.error(e); } }); }
+    }
+
+    class PartRegistry {
+      constructor(core) {
+        this.core = core;
+        this.categories = [];
+        this.packs = new Map();
+        this.partsByCat = new Map();
+        this.presets = [];
+      }
+      registerCategory(catDef) {
+        if (!catDef || typeof catDef !== "object") return false;
+        const id = sanitizeId(catDef.id, "");
+        if (!SEC.ID_RE.test(id)) return false;
+        if (!this.categories.some((c) => c.id === id)) {
+          this.categories.push({ id, name: sanitizeText(catDef.name, 20, id) });
+          this.partsByCat.set(id, []);
+        }
+        return true;
+      }
+      registerPart(categoryId, partDef, packId = "core-notion", trustedBuiltin = false) {
+        if (typeof categoryId !== "string" || !this.partsByCat.has(categoryId)) return null;
+        if (!partDef || typeof partDef !== "object") return null;
+
+        const id = sanitizeId(partDef.id, "part");
+        const name = sanitizeText(partDef.name, SEC.MAX_NAME_LEN, "カスタム");
+        const safePackId = sanitizeId(packId, "user-custom");
+        const list = this.partsByCat.get(categoryId);
+
+        let renderFn = null, backFn = null, frontFn = null;
+        if (trustedBuiltin) {
+          renderFn = typeof partDef.render === "function" ? partDef.render : null;
+          backFn = typeof partDef.back === "function" ? partDef.back : null;
+          frontFn = typeof partDef.front === "function" ? partDef.front : null;
+        } else {
+          // Strict whitelist sanitization for all external/custom SVG parts
+          if (typeof partDef.svg === "string" && partDef.svg.length <= SEC.MAX_SVG_BYTES) {
+            const raw = partDef.svg;
+            renderFn = (c) => sanitizeSvgSnippet(applyTemplate(raw, c));
+          }
+          if (typeof partDef.backSvg === "string" && partDef.backSvg.length <= SEC.MAX_SVG_BYTES) {
+            const rawB = partDef.backSvg;
+            backFn = (c) => sanitizeSvgSnippet(applyTemplate(rawB, c));
+          }
+          if (typeof partDef.frontSvg === "string" && partDef.frontSvg.length <= SEC.MAX_SVG_BYTES) {
+            const rawF = partDef.frontSvg;
+            frontFn = (c) => sanitizeSvgSnippet(applyTemplate(rawF, c));
+          }
+          if (!renderFn && !backFn && !frontFn) return null;
+        }
+
+        const norm = { id, name, packId: safePackId, render: renderFn, back: backFn, front: frontFn };
+        const idx = list.findIndex((p) => p.id === id);
+        if (idx >= 0) {
+          // Avoid overwriting built-in core parts from untrusted external calls
+          if (!trustedBuiltin && list[idx].packId === "core-notion") {
+            norm.id = `${id}_${uid().slice(0, 4)}`;
+            list.push(norm);
+          } else {
+            list[idx] = norm;
+          }
+        } else {
+          list.push(norm);
+        }
+        return norm;
+      }
+      registerPartPack(packDef, trustedBuiltin = false) {
+        if (!packDef || typeof packDef !== "object") return null;
+        const id = sanitizeId(packDef.id, "pack");
+        const pack = {
+          id,
+          name: sanitizeText(packDef.name, SEC.MAX_NAME_LEN, "拡張パック"),
+          description: sanitizeText(packDef.description, SEC.MAX_DESC_LEN, ""),
+          author: sanitizeText(packDef.author, SEC.MAX_NAME_LEN, "Community"),
+          enabled: packDef.enabled !== false
+        };
+        this.packs.set(pack.id, pack);
+        if (packDef.parts && typeof packDef.parts === "object") {
+          for (const catId of Object.keys(packDef.parts)) {
+            if (SEC.FORBIDDEN_KEYS.has(catId) || !this.partsByCat.has(catId)) continue;
+            const arr = packDef.parts[catId];
+            if (!Array.isArray(arr)) continue;
+            for (const p of arr.slice(0, 100)) {
+              this.registerPart(catId, p, pack.id, trustedBuiltin);
+            }
+          }
+        }
+        this.core.bus.emit("registry:changed");
+        return pack;
+      }
+      registerPreset(pre) {
+        if (!pre || typeof pre !== "object" || !pre.parts || typeof pre.parts !== "object") return null;
+        const safeParts = {};
+        for (const cat of this.categories) {
+          const val = pre.parts[cat.id];
+          if (typeof val === "string" && SEC.ID_RE.test(val)) safeParts[cat.id] = val;
+        }
+        const norm = {
+          id: sanitizeId(pre.id, "pre"),
+          name: sanitizeText(pre.name, SEC.MAX_NAME_LEN, "プリセット"),
+          mood: COLOR_MOODS.some((m) => m.id === pre.mood) ? pre.mood : "classic",
+          parts: safeParts
+        };
+        const idx = this.presets.findIndex((p) => p.id === norm.id);
+        if (idx >= 0) this.presets[idx] = norm; else this.presets.push(norm);
+        return norm;
+      }
+      setPackEnabled(packId, enabled) {
+        const p = this.packs.get(packId);
+        if (p) { p.enabled = !!enabled; this.core.bus.emit("registry:changed"); }
+      }
+      getParts(categoryId, { packFilter = "all", search = "" } = {}) {
+        const list = this.partsByCat.get(categoryId) || [];
+        const q = String(search || "").trim().toLowerCase();
+        return list.filter((p) => {
+          const pack = this.packs.get(p.packId);
+          if (pack && !pack.enabled) return false;
+          if (packFilter !== "all" && p.packId !== packFilter) return false;
+          if (q && !p.name.toLowerCase().includes(q) && !p.id.toLowerCase().includes(q)) return false;
+          return true;
+        });
+      }
+      findPart(categoryId, partId) {
+        const list = this.partsByCat.get(categoryId) || [];
+        return list.find((p) => p.id === partId) || list[0] || null;
+      }
+      countPackParts(packId) {
+        let n = 0;
+        for (const list of this.partsByCat.values()) n += list.filter((p) => p.packId === packId).length;
+        return n;
+      }
+      exportTemplate() {
+        return {
+          id: "my-kaos-pack",
+          name: "マイ拡張パック",
+          description: "KAOS用カスタムSVGパック",
+          author: "You",
+          parts: {
+            accessory: [
+              { id: "custom_star", name: "星ピン", svg: `<path d="M186 168 L192 180 L205 182 L195 190 L198 203 L186 196 L174 203 L177 190 L167 182 L180 180 Z" fill="{{accent}}" stroke="{{ink}}" stroke-width="{{sw}}" stroke-linejoin="round"/>` }
+            ]
+          }
+        };
+      }
+    }
+
+    class StateManager {
+      constructor(core) {
+        this.core = core;
+        this.undoStack = [];
+        this.redoStack = [];
+        this.project = this.createDefault();
+        this.locks = {};
+      }
+      createDefault() {
+        return {
+          schemaVersion: "5.0-kaos",
+          mood: "classic",
+          parts: {
+            bg: "bg_white", face: "face_std", hair: "hair_kaos", eyes: "eye_wink",
+            brows: "brow_std", nose: "nose_l", mouth: "mouth_nikkori", detail: "det_none",
+            accessory: "acc_none", clothes: "cl_turtle"
+          },
+          colors: { ...COLOR_MOODS[0].colors },
+          style: { strokeWidth: 4.5, shading: true },
+          adjust: { eyeY: 0, eyeScale: 100, browY: 0, mouthY: 0, scale: 100 },
+          mask: "circle",
+          flipH: false
+        };
+      }
+      normalizeProject(raw) {
+        const def = this.createDefault();
+        if (!raw || typeof raw !== "object") return def;
+
+        const out = this.createDefault();
+        out.mood = COLOR_MOODS.some((m) => m.id === raw.mood) ? raw.mood : def.mood;
+        out.mask = ["circle", "rounded", "square"].includes(raw.mask) ? raw.mask : def.mask;
+        out.flipH = !!raw.flipH;
+
+        if (raw.parts && typeof raw.parts === "object") {
+          for (const catId of Object.keys(def.parts)) {
+            const val = raw.parts[catId];
+            if (typeof val === "string" && SEC.ID_RE.test(val)) {
+              const found = this.core.registry.findPart(catId, val);
+              out.parts[catId] = found ? found.id : def.parts[catId];
+            }
+          }
+        }
+        if (raw.colors && typeof raw.colors === "object") {
+          for (const k of Object.keys(def.colors)) {
+            out.colors[k] = sanitizeHex(raw.colors[k], def.colors[k]);
+          }
+        }
+        if (raw.style && typeof raw.style === "object") {
+          out.style.strokeWidth = clampNum(raw.style.strokeWidth, 2.5, 6, def.style.strokeWidth);
+          out.style.shading = raw.style.shading !== false;
+        }
+        if (raw.adjust && typeof raw.adjust === "object") {
+          out.adjust.eyeY = clampNum(raw.adjust.eyeY, -16, 16, 0);
+          out.adjust.eyeScale = clampNum(raw.adjust.eyeScale, 80, 125, 100);
+          out.adjust.browY = clampNum(raw.adjust.browY, -14, 14, 0);
+          out.adjust.mouthY = clampNum(raw.adjust.mouthY, -14, 14, 0);
+          out.adjust.scale = clampNum(raw.adjust.scale, 82, 115, 100);
+        }
+        return out;
+      }
+      clone(o) { return JSON.parse(JSON.stringify(o)); }
+      pushHistory() {
+        this.undoStack.push(this.clone(this.project));
+        if (this.undoStack.length > 40) this.undoStack.shift();
+        this.redoStack = [];
+        this.core.bus.emit("history:changed");
+      }
+      undo() {
+        if (!this.undoStack.length) return;
+        this.redoStack.push(this.clone(this.project));
+        this.project = this.undoStack.pop();
+        this.core.bus.emit("state:restored");
+        this.core.bus.emit("history:changed");
+      }
+      redo() {
+        if (!this.redoStack.length) return;
+        this.undoStack.push(this.clone(this.project));
+        this.project = this.redoStack.pop();
+        this.core.bus.emit("state:restored");
+        this.core.bus.emit("history:changed");
+      }
+    }
+
+    class AvatarRenderer {
+      constructor(core) {
+        this.core = core;
+        this.frameEl = document.getElementById("avatarFrame");
+      }
+      getCtx(proj) {
+        return {
+          ink: sanitizeHex(proj.colors.ink, "#191919"),
+          skin: sanitizeHex(proj.colors.skin, "#ffffff"),
+          hair: sanitizeHex(proj.colors.hair, "#191919"),
+          clothes: sanitizeHex(proj.colors.clothes, "#191919"),
+          accent: sanitizeHex(proj.colors.accent, "#191919"),
+          bg: sanitizeHex(proj.colors.bg, "#ffffff"),
+          strokeWidth: clampNum(proj.style.strokeWidth, 2.5, 6, 4.5),
+          shading: !!proj.style.shading
+        };
+      }
+      buildSvg(proj, opts = {}) {
+        const size = clampNum(opts.size, 32, 2048, 512);
+        const mask = ["circle", "rounded", "square"].includes(opts.mask) ? opts.mask : "square";
+        const bgMode = ["current", "transparent", "white"].includes(opts.bgMode) ? opts.bgMode : "current";
+        const watermark = !!opts.watermark;
+        const ctx = this.getCtx(proj);
+        const adj = proj.adjust;
+        const reg = this.core.registry;
+
+        const pBg = reg.findPart("bg", proj.parts.bg);
+        const pFace = reg.findPart("face", proj.parts.face);
+        const pHair = reg.findPart("hair", proj.parts.hair);
+        const pEyes = reg.findPart("eyes", proj.parts.eyes);
+        const pBrows = reg.findPart("brows", proj.parts.brows);
+        const pNose = reg.findPart("nose", proj.parts.nose);
+        const pMouth = reg.findPart("mouth", proj.parts.mouth);
+        const pDetail = reg.findPart("detail", proj.parts.detail);
+        const pAcc = reg.findPart("accessory", proj.parts.accessory);
+        const pClothes = reg.findPart("clothes", proj.parts.clothes);
+
+        let bgSvg = "";
+        if (bgMode === "current" && pBg?.render) bgSvg = pBg.render(ctx);
+        else if (bgMode === "white") bgSvg = `<rect width="512" height="512" fill="#ffffff"/>`;
+
+        const eyeY = clampNum(adj.eyeY, -16, 16, 0);
+        const es = clampNum(adj.eyeScale, 80, 125, 100) / 100;
+        const browY = clampNum(adj.browY, -14, 14, 0);
+        const mouthY = clampNum(adj.mouthY, -14, 14, 0);
+        const sc = (clampNum(adj.scale, 82, 115, 100) / 100).toFixed(2);
+
+        const eyeTr = `translate(256 ${244 + eyeY}) scale(${es.toFixed(2)}) translate(-256 -244)`;
+        const browTr = (eyeY + browY) ? `translate(0 ${eyeY + browY})` : "";
+        const accTr = eyeY ? `translate(0 ${eyeY})` : "";
+        const mouthTr = mouthY ? `translate(0 ${mouthY})` : "";
+
+        const neckShadow = ctx.shading
+          ? `<path d="M224 344 Q256 364 288 344 L288 362 Q256 378 224 362 Z" fill="${ctx.ink}" opacity="0.13"/>`
+          : "";
+
+        const charInner = [
+          pHair?.back ? pHair.back(ctx) : "",
+          pClothes?.render ? pClothes.render(ctx) : "",
+          pFace?.render ? pFace.render(ctx) : "",
+          neckShadow,
+          pNose?.render ? pNose.render(ctx) : "",
+          pMouth?.render ? `<g transform="${mouthTr}">${pMouth.render(ctx)}</g>` : "",
+          pEyes?.render ? `<g transform="${eyeTr}">${pEyes.render(ctx)}</g>` : "",
+          pBrows?.render ? `<g transform="${browTr}">${pBrows.render(ctx)}</g>` : "",
+          pDetail?.render ? pDetail.render(ctx) : "",
+          pHair?.front ? pHair.front(ctx) : (pHair?.render ? pHair.render(ctx) : ""),
+          pAcc?.render ? `<g transform="${accTr}">${pAcc.render(ctx)}</g>` : ""
+        ].join("");
+
+        const flip = proj.flipH ? `scale(-1 1) translate(-512 0)` : "";
+        const charTr = `translate(256 268) scale(${sc}) translate(-256 -268) ${flip}`.trim();
+
+        const clipId = `kaosM_${uid()}`;
+        let clipDef = "", clipAttr = "";
+        if (mask === "circle") {
+          clipDef = `<defs><clipPath id="${clipId}"><circle cx="256" cy="256" r="256"/></clipPath></defs>`;
+          clipAttr = ` clip-path="url(#${clipId})"`;
+        } else if (mask === "rounded") {
+          clipDef = `<defs><clipPath id="${clipId}"><rect width="512" height="512" rx="96" ry="96"/></clipPath></defs>`;
+          clipAttr = ` clip-path="url(#${clipId})"`;
+        }
+
+        const wmSvg = watermark
+          ? `<text x="484" y="490" text-anchor="end" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-weight="900" font-size="22" letter-spacing="2" fill="${ctx.ink}" opacity="0.34">KAOS</text>`
+          : "";
+
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">${clipDef}<g${clipAttr}>${bgSvg}<g transform="${charTr}">${charInner}</g>${wmSvg}</g></svg>`;
+      }
+      render(bounce = false) {
+        const proj = this.core.state.project;
+        this.frameEl.className = `avatar-frame mask-${proj.mask}`;
+        this.frameEl.innerHTML = this.buildSvg(proj, { size: 512, mask: "square" });
+        if (bounce) {
+          this.frameEl.classList.remove("anim-bounce", "anim-squish");
+          void this.frameEl.offsetWidth;
+          this.frameEl.classList.add("anim-bounce");
+        }
+      }
+    }
+
+    class StorageManager {
+      constructor(core) {
+        this.core = core;
+        this.kProj = "kaos_v5_proj";
+        this.kGal = "kaos_v5_gallery";
+        this.kCust = "kaos_v5_custom";
+        this.timer = null;
+      }
+      safeSet(key, obj) {
+        try {
+          localStorage.setItem(key, JSON.stringify(obj));
+          return true;
+        } catch (err) {
+          if (err && (err.name === "QuotaExceededError" || err.code === 22)) {
+            showToast("保存容量がいっぱいです。不要なマイ保存を削除してください。");
+          } else {
+            showToast("端末ストレージに保存できませんでした。");
+          }
+          return false;
+        }
+      }
+      safeGet(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          return safeJsonParse(raw);
+        } catch {
+          return fallback;
+        }
+      }
+      scheduleSave() { clearTimeout(this.timer); this.timer = setTimeout(() => this.saveProj(), 300); }
+      saveProj() { this.safeSet(this.kProj, this.core.state.project); }
+      loadProj() {
+        const data = this.safeGet(this.kProj, null);
+        if (data && typeof data === "object" && data.parts) {
+          this.core.state.project = this.core.state.normalizeProject(data);
+          return true;
+        }
+        return false;
+      }
+      getGallery() {
+        const list = this.safeGet(this.kGal, []);
+        return Array.isArray(list) ? list : [];
+      }
+      saveGallery(list) { return this.safeSet(this.kGal, list); }
+      getCustomParts() {
+        const list = this.safeGet(this.kCust, []);
+        return Array.isArray(list) ? list : [];
+      }
+      saveCustomParts(list) { return this.safeSet(this.kCust, list); }
+    }
+
+    /* ==========================================================================
+       NOTION-STYLE SVG PARTS ACROSS 4 BUILT-IN PACKS
+       ========================================================================== */
+    const earBase = (c, lx = 170, rx = 342) =>
+      `<path d="M${lx} 238 C${lx - 20} 234 ${lx - 22} 276 ${lx + 2} 278" fill="${c.skin}" ${st(c)}/><path d="M${lx - 7} 252 Q${lx - 12} 260 ${lx - 5} 266" fill="none" ${st(c, 0.65)}/>` +
+      `<path d="M${rx} 238 C${rx + 20} 234 ${rx + 22} 276 ${rx - 2} 278" fill="${c.skin}" ${st(c)}/><path d="M${rx + 7} 252 Q${rx + 12} 260 ${rx + 5} 266" fill="none" ${st(c, 0.65)}/>`;
+    const neckBase = (c, w = 32) => `<path d="M${256 - w} 336 L${256 - w} 408 Q256 426 ${256 + w} 408 L${256 + w} 336 Z" fill="${c.skin}" ${st(c)}/>`;
+
+    const BUILTIN_PACKS = [
+      {
+        id: "core-notion", name: "コア", description: "KAOS＆Notion風の基本パーツ集", author: "KAOS",
+        parts: {
+          face: [
+            { id: "face_std", name: "スタンダード", render: (c) => neckBase(c) + earBase(c, 170, 342) + `<path d="M170 232 C170 160 208 136 256 136 C304 136 342 160 342 232 C342 304 304 352 256 352 C208 352 170 304 170 232 Z" fill="${c.skin}" ${st(c)}/>` },
+            { id: "face_round", name: "丸顔", render: (c) => neckBase(c) + earBase(c, 164, 348) + `<ellipse cx="256" cy="246" rx="92" ry="102" fill="${c.skin}" ${st(c)}/>` },
+            { id: "face_long", name: "面長", render: (c) => neckBase(c, 30) + earBase(c, 174, 338) + `<path d="M176 226 C176 154 210 132 256 132 C302 132 336 154 336 226 C336 306 304 362 256 362 C208 362 176 306 176 226 Z" fill="${c.skin}" ${st(c)}/>` }
+          ],
+          hair: [
+            { id: "hair_kaos", name: "KAOSヘア", back: () => "", front: (c) => `<path d="M294 146 C292 120 314 114 318 136 C334 112 358 124 338 150 C364 144 368 170 338 176" fill="${c.skin}" ${st(c)}/>` },
+            { id: "hair_short", name: "ショート", back: (c) => `<path d="M156 242 C152 148 196 102 256 102 C316 102 360 148 356 242 Z" fill="${c.hair}" ${st(c)}/>`, front: (c) => `<path d="M160 228 C156 144 198 104 256 104 C314 104 356 144 352 228 C340 202 324 186 306 184 L290 208 L266 178 L236 208 L214 182 C192 188 174 204 160 228 Z" fill="${c.hair}" ${st(c)}/><path d="M206 138 Q256 122 304 138" ${hi(c)}/>` },
+            { id: "hair_bob", name: "ボブ", back: (c) => `<path d="M142 254 C140 142 188 100 256 100 C324 100 372 142 370 254 C370 322 356 356 334 366 L178 366 C156 356 142 322 142 254 Z" fill="${c.hair}" ${st(c)}/>`, front: (c) => `<path d="M152 254 C150 144 196 102 256 102 C316 102 362 144 360 254 C360 308 348 338 334 348 C340 302 342 246 338 192 Q296 206 256 202 Q216 206 174 192 C170 246 172 302 178 348 C164 338 152 308 152 254 Z" fill="${c.hair}" ${st(c)}/><path d="M204 142 Q256 124 308 142" ${hi(c)}/>` },
+            { id: "hair_center", name: "センター分け", back: (c) => `<path d="M150 252 C148 148 194 100 256 100 C318 100 364 148 362 252 L348 300 L164 300 Z" fill="${c.hair}" ${st(c)}/>`, front: (c) => `<path d="M256 102 C194 102 152 146 154 244 C168 222 182 204 194 186 C214 200 238 188 256 152 C274 188 298 200 318 186 C330 204 344 222 358 244 C360 146 318 102 256 102 Z" fill="${c.hair}" ${st(c)}/><path d="M256 112 L256 148" ${hi(c, 0.55)}/>` },
+            { id: "hair_mash", name: "マッシュ", back: (c) => `<path d="M150 244 C146 144 192 98 256 98 C320 98 366 144 362 244 Z" fill="${c.hair}" ${st(c)}/>`, front: (c) => `<path d="M152 234 C150 140 196 100 256 100 C316 100 362 140 360 234 C342 214 316 206 256 208 C196 206 170 214 152 234 Z" fill="${c.hair}" ${st(c)}/><path d="M202 138 Q256 118 310 138" ${hi(c)}/>` },
+            { id: "hair_long", name: "ロング", back: (c) => `<path d="M138 248 C136 140 186 98 256 98 C326 98 376 140 374 248 L384 456 Q320 472 256 466 Q192 472 128 456 Z" fill="${c.hair}" ${st(c)}/>`, front: (c) => `<path d="M154 242 C152 142 196 102 256 102 C316 102 360 142 358 242 C358 296 352 358 344 406 C336 342 340 254 336 192 L308 210 L286 182 L256 210 L226 182 L204 210 L176 192 C172 254 176 342 168 406 C160 358 154 296 154 242 Z" fill="${c.hair}" ${st(c)}/><path d="M206 140 Q256 122 306 140" ${hi(c)}/>` }
+          ],
+          eyes: [
+            { id: "eye_normal", name: "ノーマル", render: (c) => `<g fill="${c.ink}"><circle cx="216" cy="244" r="9"/><circle cx="296" cy="244" r="9"/></g>` },
+            { id: "eye_wink", name: "ウィンク", render: (c) => `<g><circle cx="216" cy="244" r="9" fill="${c.ink}"/><path d="M278 246 Q296 230 314 246" fill="none" ${st(c, 1.05)}/></g>` },
+            { id: "eye_smile", name: "にっこり", render: (c) => `<g fill="none" ${st(c, 1.05)}><path d="M198 248 Q216 228 234 248"/><path d="M278 248 Q296 228 314 248"/></g>` },
+            { id: "eye_round", name: "丸目", render: (c) => `<g><circle cx="216" cy="244" r="14" fill="${c.skin}" ${st(c, 0.9)}/><circle cx="218" cy="244" r="6" fill="${c.ink}"/><circle cx="296" cy="244" r="14" fill="${c.skin}" ${st(c, 0.9)}/><circle cx="298" cy="244" r="6" fill="${c.ink}"/></g>` },
+            { id: "eye_closed", name: "閉じ目", render: (c) => `<g fill="none" ${st(c)}><path d="M198 244 Q216 256 234 244"/><path d="M278 244 Q296 256 314 244"/></g>` }
+          ],
+          brows: [
+            { id: "brow_std", name: "標準", render: (c) => `<g fill="none" ${st(c, 0.95)}><path d="M198 216 Q216 208 234 214"/><path d="M278 214 Q296 208 314 216"/></g>` },
+            { id: "brow_thick", name: "太眉", render: (c) => `<g fill="${c.ink}"><rect x="196" y="208" width="38" height="10" rx="5"/><rect x="278" y="208" width="38" height="10" rx="5"/></g>` },
+            { id: "brow_arch", name: "アーチ", render: (c) => `<g fill="none" ${st(c, 0.9)}><path d="M198 218 Q216 200 234 216"/><path d="M278 216 Q296 200 314 218"/></g>` }
+          ],
+          nose: [
+            { id: "nose_l", name: "L字", render: (c) => `<path d="M256 244 L250 274 Q256 278 264 274" fill="none" ${st(c, 0.85)}/>` },
+            { id: "nose_curve", name: "カーブ", render: (c) => `<path d="M256 248 Q248 268 260 274" fill="none" ${st(c, 0.85)}/>` },
+            { id: "nose_dot", name: "ドット", render: (c) => `<path d="M252 270 Q256 274 260 270" fill="none" ${st(c, 0.85)}/>` }
+          ],
+          mouth: [
+            { id: "mouth_nikkori", name: "にっこり", render: (c) => `<path d="M234 298 Q256 316 278 298" fill="none" ${st(c, 0.95)}/>` },
+            { id: "mouth_smile", name: "スマイル", render: (c) => `<path d="M232 296 Q256 300 280 296 Q276 322 256 322 Q236 322 232 296 Z" fill="#ffffff" ${st(c, 0.9)}/>` },
+            { id: "mouth_gentle", name: "ほほえみ", render: (c) => `<path d="M238 304 Q258 310 276 296" fill="none" ${st(c, 0.95)}/>` },
+            { id: "mouth_serious", name: "真顔", render: (c) => `<path d="M238 304 L274 303" fill="none" ${st(c, 0.95)}/>` }
+          ],
+          detail: [
+            { id: "det_none", name: "なし", render: () => "" },
+            { id: "det_hatch", name: "斜線チーク", render: (c) => `<g fill="none" ${st(c, 0.55)} opacity="0.68"><path d="M190 274 L198 264 M200 274 L208 264 M210 274 L218 264"/><path d="M294 274 L302 264 M304 274 L312 264 M314 274 L322 264"/></g>` },
+            { id: "det_mole_eye", name: "泣きぼくろ", render: (c) => `<circle cx="304" cy="264" r="3" fill="${c.ink}"/>` }
+          ],
+          accessory: [
+            { id: "acc_none", name: "なし", render: () => "" },
+            { id: "acc_round", name: "丸メガネ", render: (c) => `<g fill="none" ${st(c, 0.9)}><circle cx="216" cy="244" r="27"/><circle cx="296" cy="244" r="27"/><path d="M243 244 Q256 238 269 244"/><line x1="170" y1="240" x2="189" y2="242"/><line x1="323" y1="242" x2="342" y2="240"/></g>` }
+          ],
+          clothes: [
+            { id: "cl_turtle", name: "タートル", render: (c) => `<path d="M104 512 C108 426 156 388 220 380 L292 380 C356 388 404 426 408 512 Z" fill="${c.clothes}" ${st(c)}/><rect x="214" y="352" width="84" height="44" rx="10" fill="${c.clothes}" ${st(c)}/><path d="M222 374 L290 374" ${hi(c, 0.5)}/>` },
+            { id: "cl_crew", name: "クルーT", render: (c) => `<path d="M106 512 C110 428 158 390 220 382 Q256 414 292 382 C354 390 402 428 406 512 Z" fill="${c.skin}" ${st(c)}/><path d="M214 384 Q256 420 298 384" fill="none" ${st(c, 0.85)}/>` },
+            { id: "cl_border", name: "ボーダー", render: (c) => { const cid = `clB_${uid()}`; return `<defs><clipPath id="${cid}"><path d="M106 512 C110 428 158 390 220 382 Q256 414 292 382 C354 390 402 428 406 512 Z"/></clipPath></defs><g clip-path="url(#${cid})"><rect x="100" y="370" width="312" height="150" fill="${c.skin}"/><rect x="100" y="406" width="312" height="16" fill="${c.clothes}"/><rect x="100" y="442" width="312" height="16" fill="${c.clothes}"/><rect x="100" y="478" width="312" height="16" fill="${c.clothes}"/></g><path d="M106 512 C110 428 158 390 220 382 Q256 414 292 382 C354 390 402 428 406 512 Z" fill="none" ${st(c)}/>`; } }
+          ],
+          bg: [
+            { id: "bg_none", name: "透過", render: () => "" },
+            { id: "bg_white", name: "無地", render: (c) => `<rect width="512" height="512" fill="${c.bg}"/>` },
+            { id: "bg_circle", name: "円枠", render: (c) => `<rect width="512" height="512" fill="${c.bg}"/><circle cx="256" cy="256" r="224" fill="none" stroke="${c.ink}" stroke-width="5" opacity="0.18"/>` }
+          ]
+        }
+      },
+      {
+        id: "work-biz", name: "ビジネス", description: "スーツ・メガネ・ヒゲ・方眼など", author: "KAOS",
+        parts: {
+          face: [
+            { id: "face_base", name: "ベース型", render: (c) => neckBase(c, 34) + earBase(c, 168, 344) + `<path d="M170 232 C170 160 208 138 256 138 C304 138 342 160 342 232 L344 294 Q340 344 256 352 Q172 344 168 294 Z" fill="${c.skin}" ${st(c)}/>` },
+            { id: "face_square", name: "スクエア", render: (c) => neckBase(c, 34) + earBase(c, 168, 344) + `<rect x="170" y="140" width="172" height="210" rx="56" fill="${c.skin}" ${st(c)}/>` },
+            { id: "face_sharp", name: "シャープ", render: (c) => neckBase(c, 28) + earBase(c, 174, 338) + `<path d="M176 226 C176 158 210 136 256 136 C302 136 336 158 336 226 C336 286 302 332 256 358 C210 332 176 286 176 226 Z" fill="${c.skin}" ${st(c)}/>` }
+          ],
+          hair: [
+            { id: "hair_twoblock", name: "ツーブロック", back: (c) => `<path d="M162 230 C160 144 200 104 256 104 C312 104 352 144 350 230 Z" fill="${c.hair}" ${st(c)}/>`, front: (c) => `<path d="M164 204 C162 134 202 100 264 100 C324 100 356 138 348 206 C324 184 296 176 266 176 C228 176 196 196 164 204 Z" fill="${c.hair}" ${st(c)}/><path d="M214 134 Q264 118 314 136" ${hi(c)}/>` },
+            { id: "hair_veryshort", name: "ベリーショート", back: () => "", front: (c) => `<path d="M166 218 C166 148 202 114 256 114 C310 114 346 148 346 218 C334 186 314 170 256 170 C198 170 178 186 166 218 Z" fill="${c.hair}" ${st(c)}/><path d="M210 142 Q256 130 302 142" ${hi(c, 0.55)}/>` },
+            { id: "hair_halfup", name: "ハーフアップ", back: (c) => `<path d="M144 248 C142 144 190 100 256 100 C322 100 370 144 368 248 L374 396 L138 396 Z" fill="${c.hair}" ${st(c)}/><circle cx="256" cy="96" r="28" fill="${c.hair}" ${st(c)}/>`, front: (c) => `<path d="M156 238 C154 146 196 104 256 104 C316 104 358 146 356 238 C340 212 316 196 286 192 L256 164 L226 192 C196 196 172 212 156 238 Z" fill="${c.hair}" ${st(c)}/>` },
+            { id: "hair_skinhead", name: "スキンヘッド", back: () => "", front: (c) => `<path d="M208 156 Q226 146 244 152" fill="none" ${st(c, 0.55)} opacity="0.35"/>` }
+          ],
+          eyes: [
+            { id: "eye_cool", name: "キリッ", render: (c) => `<g><line x1="196" y1="238" x2="236" y2="238" ${st(c)}/><circle cx="216" cy="247" r="7" fill="${c.ink}"/><line x1="276" y1="238" x2="316" y2="238" ${st(c)}/><circle cx="296" cy="247" r="7" fill="${c.ink}"/></g>` },
+            { id: "eye_jito", name: "ジト目", render: (c) => `<g><path d="M196 238 L236 238" ${st(c)}/><path d="M202 238 A14 14 0 0 0 230 238 Z" fill="${c.ink}"/><path d="M276 238 L316 238" ${st(c)}/><path d="M282 238 A14 14 0 0 0 310 238 Z" fill="${c.ink}"/></g>` },
+            { id: "eye_narrow_smile", name: "細目スマイル", render: (c) => `<g fill="none" ${st(c)}><path d="M198 244 Q216 236 234 244"/><path d="M278 244 Q296 236 314 244"/></g>` }
+          ],
+          brows: [
+            { id: "brow_sharp", name: "キリリ眉", render: (c) => `<g fill="none" ${st(c, 1.05)}><path d="M196 210 L234 220"/><path d="M316 210 L278 220"/></g>` },
+            { id: "brow_oneup", name: "片上げ眉", render: (c) => `<g fill="none" ${st(c, 0.95)}><path d="M198 216 Q216 210 234 216"/><path d="M278 214 Q296 198 314 208"/></g>` }
+          ],
+          nose: [
+            { id: "nose_sharp", name: "シャープ", render: (c) => `<path d="M258 242 L248 272 L264 274" fill="none" ${st(c, 0.85)}/>` },
+            { id: "nose_tri", name: "三角影", render: (c) => `<polygon points="256,246 247,274 263,274" fill="${c.ink}" opacity="0.18"/><path d="M256 246 L247 274 L263 274" fill="none" ${st(c, 0.8)}/>` }
+          ],
+          mouth: [
+            { id: "mouth_smirk", name: "ニヤリ", render: (c) => `<path d="M236 306 Q262 310 280 294" fill="none" ${st(c, 0.95)}/>` }
+          ],
+          detail: [
+            { id: "det_stubble", name: "無精ヒゲ", render: (c) => `<g fill="${c.ink}" opacity="0.55"><circle cx="222" cy="326" r="1.8"/><circle cx="234" cy="332" r="1.8"/><circle cx="246" cy="336" r="1.8"/><circle cx="256" cy="338" r="1.8"/><circle cx="266" cy="336" r="1.8"/><circle cx="278" cy="332" r="1.8"/><circle cx="290" cy="326" r="1.8"/></g>` },
+            { id: "det_mustache", name: "口ヒゲ", render: (c) => `<path d="M256 286 C244 282 230 288 224 294 C236 296 248 294 256 290 C264 294 276 296 288 294 C282 288 268 282 256 286 Z" fill="${c.hair}" ${st(c, 0.55)}/>` },
+            { id: "det_goatee", name: "あごヒゲ", render: (c) => `<path d="M236 332 Q256 348 276 332 Q272 350 256 354 Q240 350 236 332 Z" fill="${c.hair}" ${st(c, 0.5)}/>` },
+            { id: "det_beard", name: "フルビアード", render: (c) => `<path d="M174 268 C174 328 212 360 256 360 C300 360 338 328 338 268 C332 294 310 318 286 318 Q256 314 226 318 C202 318 180 294 174 268 Z" fill="${c.hair}" ${st(c, 0.6)}/>` }
+          ],
+          accessory: [
+            { id: "acc_square", name: "黒縁メガネ", render: (c) => `<g fill="none" ${st(c, 1.15)}><rect x="184" y="222" width="60" height="42" rx="6"/><rect x="268" y="222" width="60" height="42" rx="6"/><line x1="244" y1="240" x2="268" y2="240"/><line x1="170" y1="238" x2="184" y2="238"/><line x1="328" y1="238" x2="342" y2="238"/></g>` },
+            { id: "acc_wellington", name: "ウェリントン", render: (c) => `<g fill="none" ${st(c, 0.95)}><path d="M186 228 Q216 222 244 228 Q246 266 216 268 Q184 266 186 228 Z"/><path d="M268 228 Q296 222 326 228 Q328 266 296 268 Q266 266 268 228 Z"/><path d="M244 238 Q256 232 268 238"/></g>` }
+          ],
+          clothes: [
+            { id: "cl_shirt", name: "襟シャツ", render: (c) => `<path d="M106 512 C110 428 158 390 220 382 Q256 412 292 382 C354 390 402 428 406 512 Z" fill="${c.skin}" ${st(c)}/><polygon points="220,382 256,418 232,430 204,394" fill="${c.skin}" ${st(c, 0.85)}/><polygon points="292,382 256,418 280,430 308,394" fill="${c.skin}" ${st(c, 0.85)}/><line x1="256" y1="418" x2="256" y2="512" ${st(c, 0.75)}/><circle cx="256" cy="452" r="4" fill="${c.ink}"/><circle cx="256" cy="484" r="4" fill="${c.ink}"/>` },
+            { id: "cl_jacket", name: "スーツ", render: (c) => `<path d="M104 512 C108 426 156 386 220 380 L292 380 C356 386 404 426 408 512 Z" fill="${c.clothes}" ${st(c)}/><polygon points="222,382 290,382 272,512 240,512" fill="${c.skin}" ${st(c, 0.8)}/><polygon points="248,402 264,402 270,512 242,512" fill="${c.accent}"/>` },
+            { id: "cl_cardigan", name: "カーディガン", render: (c) => `<path d="M106 512 C110 428 158 390 220 382 L292 382 C354 390 402 428 406 512 Z" fill="${c.clothes}" ${st(c)}/><polygon points="218,382 294,382 256,472" fill="${c.skin}" ${st(c, 0.85)}/><line x1="256" y1="472" x2="256" y2="512" ${st(c, 0.8)}/>` },
+            { id: "cl_vneck", name: "Vネック", render: (c) => `<path d="M106 512 C110 428 158 390 220 382 L256 440 L292 382 C354 390 402 428 406 512 Z" fill="${c.clothes}" ${st(c)}/><path d="M214 384 L256 452 L298 384" fill="none" ${hi(c, 0.65)}/>` },
+            { id: "cl_stand", name: "スタンド襟", render: (c) => `<path d="M106 512 C110 428 158 390 220 382 L292 382 C354 390 402 428 406 512 Z" fill="${c.skin}" ${st(c)}/><rect x="218" y="366" width="76" height="24" rx="6" fill="${c.skin}" ${st(c, 0.85)}/><line x1="256" y1="390" x2="256" y2="512" ${st(c, 0.75)}/>` }
+          ],
+          bg: [
+            { id: "bg_grid", name: "方眼", render: (c) => { const pid = `bgG_${uid()}`; return `<defs><pattern id="${pid}" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M 32 0 L 0 0 0 32" fill="none" stroke="${c.ink}" stroke-width="1.5" opacity="0.14"/></pattern></defs><rect width="512" height="512" fill="${c.bg}"/><rect width="512" height="512" fill="url(#${pid})"/>`; } },
+            { id: "bg_double", name: "二重枠", render: (c) => `<rect width="512" height="512" fill="${c.bg}"/><rect x="20" y="20" width="472" height="472" rx="24" fill="none" stroke="${c.ink}" stroke-width="4" opacity="0.22"/><rect x="34" y="34" width="444" height="444" rx="18" fill="none" stroke="${c.ink}" stroke-width="2" opacity="0.14"/>` }
+          ]
+        }
+      },
+      {
+        id: "creative-casual", name: "カジュアル", description: "ベレー帽・ヘッドホン・パーカー・パーマなど", author: "KAOS",
+        parts: {
+          face: [
+            { id: "face_chubby", name: "ふっくら", render: (c) => neckBase(c, 34) + earBase(c, 162, 350) + `<path d="M166 236 C166 164 206 138 256 138 C306 138 346 164 346 236 C352 308 312 354 256 354 C200 354 160 308 166 236 Z" fill="${c.skin}" ${st(c)}/>` }
+          ],
+          hair: [
+            { id: "hair_curly", name: "パーマ", back: (c) => `<path d="M154 246 C126 226 124 186 146 164 C138 132 164 104 198 106 C216 80 256 76 276 96 C306 78 346 98 346 132 C376 142 384 180 364 206 C382 232 368 266 346 266 Z" fill="${c.hair}" ${st(c)}/>`, front: (c) => `<path d="M158 228 C144 198 156 164 180 154 C188 122 224 104 256 116 C288 104 324 122 332 154 C356 164 368 198 354 228 C340 208 320 196 298 202 C280 186 256 186 240 202 C216 192 188 198 158 228 Z" fill="${c.hair}" ${st(c)}/><path d="M214 142 Q232 132 246 144 M276 140 Q296 132 310 146" ${hi(c, 0.55)}/>` },
+            { id: "hair_pony", name: "ポニテ", back: (c) => `<path d="M312 146 C378 134 416 192 406 286 C400 330 374 356 348 348 C366 310 364 244 334 198 Z" fill="${c.hair}" ${st(c)}/><path d="M356 186 Q386 226 376 284" ${hi(c, 0.55)}/><path d="M156 240 C154 146 196 104 256 104 C316 104 358 146 356 240 Z" fill="${c.hair}" ${st(c)}/>`, front: (c) => `<path d="M158 232 C156 146 198 106 256 106 C314 106 356 146 354 232 C340 206 322 190 302 186 L284 210 L256 182 L228 210 L210 186 C190 190 172 206 158 232 Z" fill="${c.hair}" ${st(c)}/>` },
+            { id: "hair_bun", name: "お団子", back: (c) => `<circle cx="256" cy="86" r="42" fill="${c.hair}" ${st(c)}/><path d="M236 74 Q256 62 276 74" ${hi(c, 0.55)}/><path d="M156 240 C154 146 196 104 256 104 C316 104 358 146 356 240 Z" fill="${c.hair}" ${st(c)}/>`, front: (c) => `<path d="M158 232 C156 146 198 106 256 106 C314 106 356 146 354 232 C340 206 322 188 298 184 L282 206 L256 180 L230 206 L214 184 C190 188 172 206 158 232 Z" fill="${c.hair}" ${st(c)}/>` },
+            { id: "hair_wolf", name: "外ハネ", back: (c) => `<path d="M144 254 C142 142 188 100 256 100 C324 100 370 142 368 254 C368 310 384 342 396 354 Q354 366 334 354 L178 354 Q158 366 116 354 C128 342 144 310 144 254 Z" fill="${c.hair}" ${st(c)}/>`, front: (c) => `<path d="M154 246 C152 144 196 102 256 102 C316 102 360 144 358 246 C342 214 318 194 294 192 L274 214 L256 184 L238 214 L218 192 C194 194 170 214 154 246 Z" fill="${c.hair}" ${st(c)}/><path d="M206 140 Q256 122 306 140" ${hi(c)}/>` }
+          ],
+          eyes: [
+            { id: "eye_lash", name: "まつげ", render: (c) => `<g><circle cx="216" cy="245" r="9" fill="${c.ink}"/><path d="M196 236 L206 240 M200 228 L210 236" fill="none" ${st(c, 0.8)}/><circle cx="296" cy="245" r="9" fill="${c.ink}"/><path d="M316 236 L306 240 M312 228 L302 236" fill="none" ${st(c, 0.8)}/></g>` },
+            { id: "eye_sleepy", name: "眠そう", render: (c) => `<g><path d="M196 242 Q216 248 236 242" fill="none" ${st(c)}/><circle cx="216" cy="250" r="6" fill="${c.ink}"/><path d="M276 242 Q296 248 316 242" fill="none" ${st(c)}/><circle cx="296" cy="250" r="6" fill="${c.ink}"/></g>` }
+          ],
+          brows: [
+            { id: "brow_droop", name: "下がり眉", render: (c) => `<g fill="none" ${st(c, 0.9)}><path d="M198 220 Q216 212 234 206"/><path d="M314 220 Q296 212 278 206"/></g>` },
+            { id: "brow_worried", name: "困り眉", render: (c) => `<g fill="none" ${st(c, 0.9)}><path d="M198 224 Q218 214 234 204"/><path d="M314 224 Q294 214 278 204"/></g>` }
+          ],
+          nose: [
+            { id: "nose_round", name: "丸鼻", render: (c) => `<path d="M248 268 Q256 278 264 268" fill="none" ${st(c, 0.85)}/>` }
+          ],
+          mouth: [
+            { id: "mouth_whistle", name: "口笛", render: (c) => `<circle cx="256" cy="304" r="6.5" fill="none" ${st(c, 0.95)}/>` },
+            { id: "mouth_laugh", name: "大笑い", render: (c) => `<path d="M228 294 Q256 298 284 294 Q282 328 256 328 Q230 328 228 294 Z" fill="${c.ink}" ${st(c, 0.85)}/><path d="M238 316 Q256 308 274 316 Q266 326 256 326 Q246 326 238 316 Z" fill="${c.accent}"/>` },
+            { id: "mouth_mogu", name: "もぐもぐ", render: (c) => `<path d="M240 304 Q248 298 256 304 Q264 310 272 304" fill="none" ${st(c, 0.9)}/>` }
+          ],
+          detail: [
+            { id: "det_freckles", name: "そばかす", render: (c) => `<g fill="${c.ink}" opacity="0.7"><circle cx="196" cy="270" r="2.2"/><circle cx="206" cy="274" r="2.2"/><circle cx="200" cy="280" r="2.2"/><circle cx="316" cy="270" r="2.2"/><circle cx="306" cy="274" r="2.2"/><circle cx="312" cy="280" r="2.2"/></g>` },
+            { id: "det_bandaid", name: "絆創膏", render: (c) => `<g transform="translate(308 272) rotate(-14)"><rect x="-18" y="-8" width="36" height="16" rx="5" fill="${c.skin}" ${st(c, 0.65)}/><line x1="-6" y1="-7" x2="-6" y2="7" ${st(c, 0.45)}/><line x1="6" y1="-7" x2="6" y2="7" ${st(c, 0.45)}/></g>` },
+            { id: "det_round_cheek", name: "まるチーク", render: (c) => `<g fill="${c.accent}" opacity="0.28"><circle cx="200" cy="274" r="14"/><circle cx="312" cy="274" r="14"/></g>` }
+          ],
+          accessory: [
+            { id: "acc_headphone", name: "ヘッドホン", render: (c) => `<g><path d="M150 240 C144 128 192 86 256 86 C320 86 368 128 362 240" fill="none" ${st(c, 1.8)}/><rect x="132" y="216" width="28" height="68" rx="14" fill="${c.skin}" ${st(c)}/><rect x="352" y="216" width="28" height="68" rx="14" fill="${c.skin}" ${st(c)}/></g>` },
+            { id: "acc_beanie", name: "ニット帽", render: (c) => `<path d="M160 174 C164 96 204 76 256 76 C308 76 348 96 352 174 Z" fill="${c.clothes}" ${st(c)}/><rect x="150" y="152" width="212" height="34" rx="14" fill="${c.skin}" ${st(c)}/><path d="M186 156 L186 182 M220 156 L220 182 M256 156 L256 182 M292 156 L292 182 M326 156 L326 182" fill="none" ${st(c, 0.55)}/>` },
+            { id: "acc_beret", name: "ベレー帽", render: (c) => `<path d="M142 164 C138 110 206 80 282 90 C354 100 382 142 360 174 C314 162 214 158 142 164 Z" fill="${c.accent}" ${st(c)}/><path d="M266 88 L272 72" fill="none" ${st(c)}/>` }
+          ],
+          clothes: [
+            { id: "cl_hoodie", name: "パーカー", render: (c) => `<path d="M102 512 C106 426 156 386 218 378 Q256 402 294 378 C356 386 406 426 410 512 Z" fill="${c.clothes}" ${st(c)}/><path d="M194 382 Q256 430 318 382 Q302 418 256 428 Q210 418 194 382 Z" fill="${c.skin}" ${st(c, 0.85)}/><path d="M236 422 L234 472 M276 422 L278 472" ${hi(c, 0.75)}/>` },
+            { id: "cl_overall", name: "オーバーオール", render: (c) => `<path d="M106 512 C110 428 158 390 220 382 Q256 414 292 382 C354 390 402 428 406 512 Z" fill="${c.skin}" ${st(c)}/><rect x="184" y="388" width="24" height="124" fill="${c.clothes}" ${st(c, 0.85)}/><rect x="304" y="388" width="24" height="124" fill="${c.clothes}" ${st(c, 0.85)}/><rect x="184" y="444" width="144" height="68" fill="${c.clothes}" ${st(c, 0.85)}/><circle cx="196" cy="458" r="5" fill="${c.skin}"/><circle cx="316" cy="458" r="5" fill="${c.skin}"/>` },
+            { id: "cl_apron", name: "エプロン", render: (c) => `<path d="M106 512 C110 428 158 390 220 382 Q256 414 292 382 C354 390 402 428 406 512 Z" fill="${c.skin}" ${st(c)}/><path d="M204 384 L204 426 L184 512 L328 512 L308 426 L308 384" fill="${c.clothes}" ${st(c, 0.9)}/><rect x="224" y="458" width="64" height="36" rx="4" fill="none" ${hi(c, 0.6)}/>` }
+          ],
+          bg: [
+            { id: "bg_dots", name: "ドット", render: (c) => { const pid = `bgD_${uid()}`; return `<defs><pattern id="${pid}" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="16" cy="16" r="3.5" fill="${c.ink}" opacity="0.16"/></pattern></defs><rect width="512" height="512" fill="${c.bg}"/><rect width="512" height="512" fill="url(#${pid})"/>`; } },
+            { id: "bg_stripe", name: "斜線", render: (c) => { const pid = `bgS_${uid()}`; return `<defs><pattern id="${pid}" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="22" stroke="${c.ink}" stroke-width="2" opacity="0.14"/></pattern></defs><rect width="512" height="512" fill="${c.bg}"/><rect width="512" height="512" fill="url(#${pid})"/>`; } }
+          ]
+        }
+      },
+      {
+        id: "culture-pop", name: "個性派", description: "ツインテ・アフロ・サングラス・花飾りなど", author: "KAOS",
+        parts: {
+          face: [
+            { id: "face_heart", name: "ハート型", render: (c) => neckBase(c, 28) + earBase(c, 170, 342) + `<path d="M170 226 C170 156 208 136 256 136 C304 136 342 156 342 226 C342 276 312 316 256 356 C200 316 170 276 170 226 Z" fill="${c.skin}" ${st(c)}/>` }
+          ],
+          hair: [
+            { id: "hair_afro", name: "アフロ", back: (c) => `<circle cx="256" cy="186" r="134" fill="${c.hair}" ${st(c)}/>`, front: (c) => `<path d="M158 214 C162 152 204 128 256 128 C308 128 350 152 354 214 C332 184 304 170 256 170 C208 170 180 184 158 214 Z" fill="${c.hair}" ${st(c)}/><path d="M196 106 Q256 84 316 106" ${hi(c)}/>` },
+            { id: "hair_twintail", name: "ツインテ", back: (c) => `<path d="M148 164 C90 162 72 246 88 346 C106 356 136 336 142 276 Z" fill="${c.hair}" ${st(c)}/><path d="M364 164 C422 162 440 246 424 346 C406 356 376 336 370 276 Z" fill="${c.hair}" ${st(c)}/><path d="M154 240 C152 146 196 102 256 102 C316 102 360 146 358 240 Z" fill="${c.hair}" ${st(c)}/>`, front: (c) => `<path d="M156 232 C154 146 196 104 256 104 C316 104 358 146 356 232 C340 206 318 190 296 188 L276 212 L256 182 L236 212 L216 188 C194 190 172 206 156 232 Z" fill="${c.hair}" ${st(c)}/>` }
+          ],
+          eyes: [
+            { id: "eye_sparkle", name: "キラキラ", render: (c) => `<g><circle cx="216" cy="244" r="12" fill="${c.ink}"/><circle cx="220" cy="239" r="4" fill="#fff"/><circle cx="296" cy="244" r="12" fill="${c.ink}"/><circle cx="300" cy="239" r="4" fill="#fff"/></g>` },
+            { id: "eye_surprise", name: "驚き", render: (c) => `<g><circle cx="216" cy="244" r="15" fill="${c.skin}" ${st(c, 0.9)}/><circle cx="216" cy="244" r="4.5" fill="${c.ink}"/><circle cx="296" cy="244" r="15" fill="${c.skin}" ${st(c, 0.9)}/><circle cx="296" cy="244" r="4.5" fill="${c.ink}"/></g>` }
+          ],
+          brows: [
+            { id: "brow_maro", name: "まろ眉", render: (c) => `<g fill="${c.ink}"><ellipse cx="216" cy="210" rx="10" ry="6"/><ellipse cx="296" cy="210" rx="10" ry="6"/></g>` }
+          ],
+          mouth: [
+            { id: "mouth_surprise", name: "驚き", render: (c) => `<ellipse cx="256" cy="304" rx="9" ry="12" fill="${c.ink}"/>` },
+            { id: "mouth_cat", name: "ねこ口", render: (c) => `<path d="M236 300 Q246 310 256 301 Q266 310 276 300" fill="none" ${st(c, 0.9)}/>` }
+          ],
+          detail: [
+            { id: "det_sweat", name: "汗マーク", render: (c) => `<path d="M324 196 Q334 214 324 222 Q314 214 324 196 Z" fill="${c.skin}" ${st(c, 0.7)}/>` }
+          ],
+          accessory: [
+            { id: "acc_sunglass", name: "サングラス", render: (c) => `<g><rect x="182" y="222" width="64" height="42" rx="10" fill="${c.ink}" ${st(c, 0.9)}/><rect x="266" y="222" width="64" height="42" rx="10" fill="${c.ink}" ${st(c, 0.9)}/><line x1="246" y1="238" x2="266" y2="238" ${st(c)}/><line x1="196" y1="232" x2="210" y2="246" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.6"/><line x1="280" y1="232" x2="294" y2="246" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.6"/></g>` },
+            { id: "acc_pierce", name: "ピアス", render: (c) => `<g fill="${c.accent}" ${st(c, 0.75)}><circle cx="158" cy="284" r="7"/><circle cx="354" cy="284" r="7"/></g>` },
+            { id: "acc_hairpin", name: "ヘアピン", render: (c) => `<g transform="translate(192 178) rotate(-18)"><rect x="-18" y="-5" width="36" height="10" rx="5" fill="${c.accent}" ${st(c, 0.65)}/></g>` },
+            { id: "acc_flower", name: "花飾り", render: (c) => `<g transform="translate(332 164)" ${st(c, 0.65)}><circle cx="0" cy="-12" r="9" fill="${c.skin}"/><circle cx="12" cy="-3" r="9" fill="${c.skin}"/><circle cx="7" cy="10" r="9" fill="${c.skin}"/><circle cx="-7" cy="10" r="9" fill="${c.skin}"/><circle cx="-12" cy="-3" r="9" fill="${c.skin}"/><circle cx="0" cy="0" r="7" fill="${c.accent}"/></g>` }
+          ],
+          bg: [
+            { id: "bg_stars", name: "星ちらし", render: (c) => `<rect width="512" height="512" fill="${c.bg}"/><g fill="none" stroke="${c.ink}" stroke-width="4" stroke-linecap="round" opacity="0.65"><path d="M84 98 L84 126 M70 112 L98 112"/><path d="M424 128 L424 148 M414 138 L434 138"/><circle cx="102" cy="186" r="5" fill="${c.ink}"/><circle cx="412" cy="222" r="4" fill="${c.ink}"/></g>` },
+            { id: "bg_arch", name: "アーチ窓", render: (c) => `<rect width="512" height="512" fill="${c.bg}"/><path d="M68 480 L68 220 A188 188 0 0 1 444 220 L444 480 Z" fill="none" stroke="${c.ink}" stroke-width="5" opacity="0.2"/>` }
+          ]
+        }
+      }
+    ];
+
+    const BUILTIN_PRESETS = [
+      { id: "pre_kaos",     name: "KAOS公式",   mood: "classic", parts: { bg: "bg_white", face: "face_std", hair: "hair_kaos", eyes: "eye_wink", brows: "brow_std", nose: "nose_l", mouth: "mouth_nikkori", detail: "det_none", accessory: "acc_none", clothes: "cl_turtle" } },
+      { id: "pre_designer", name: "デザイナー", mood: "classic", parts: { bg: "bg_white", face: "face_std", hair: "hair_mash", eyes: "eye_normal", brows: "brow_std", nose: "nose_l", mouth: "mouth_nikkori", detail: "det_none", accessory: "acc_round", clothes: "cl_turtle" } },
+      { id: "pre_engineer", name: "エンジニア", mood: "classic", parts: { bg: "bg_grid", face: "face_square", hair: "hair_short", eyes: "eye_cool", brows: "brow_thick", nose: "nose_sharp", mouth: "mouth_smirk", detail: "det_goatee", accessory: "acc_headphone", clothes: "cl_hoodie" } },
+      { id: "pre_writer",   name: "ライター",   mood: "paper",   parts: { bg: "bg_circle", face: "face_long", hair: "hair_center", eyes: "eye_sleepy", brows: "brow_arch", nose: "nose_curve", mouth: "mouth_gentle", detail: "det_hatch", accessory: "acc_beret", clothes: "cl_cardigan" } },
+      { id: "pre_barista",  name: "バリスタ",   mood: "paper",   parts: { bg: "bg_stripe", face: "face_std", hair: "hair_bun", eyes: "eye_smile", brows: "brow_std", nose: "nose_round", mouth: "mouth_smile", detail: "det_mustache", accessory: "acc_none", clothes: "cl_apron" } },
+      { id: "pre_pm",       name: "PM",         mood: "tint",    parts: { bg: "bg_double", face: "face_base", hair: "hair_twoblock", eyes: "eye_normal", brows: "brow_sharp", nose: "nose_tri", mouth: "mouth_smile", detail: "det_none", accessory: "acc_wellington", clothes: "cl_jacket" } },
+      { id: "pre_artist",   name: "アーティスト", mood: "tint",  parts: { bg: "bg_stars", face: "face_heart", hair: "hair_curly", eyes: "eye_wink", brows: "brow_oneup", nose: "nose_dot", mouth: "mouth_cat", detail: "det_freckles", accessory: "acc_pierce", clothes: "cl_overall" } },
+      { id: "pre_research", name: "研究者",     mood: "classic", parts: { bg: "bg_grid", face: "face_sharp", hair: "hair_veryshort", eyes: "eye_jito", brows: "brow_std", nose: "nose_sharp", mouth: "mouth_serious", detail: "det_beard", accessory: "acc_square", clothes: "cl_stand" } },
+      { id: "pre_student",  name: "学生",       mood: "tint",    parts: { bg: "bg_dots", face: "face_round", hair: "hair_bob", eyes: "eye_sparkle", brows: "brow_std", nose: "nose_dot", mouth: "mouth_nikkori", detail: "det_round_cheek", accessory: "acc_hairpin", clothes: "cl_shirt" } },
+      { id: "pre_creator",  name: "クリエイター", mood: "paper", parts: { bg: "bg_arch", face: "face_chubby", hair: "hair_wolf", eyes: "eye_narrow_smile", brows: "brow_droop", nose: "nose_curve", mouth: "mouth_mogu", detail: "det_bandaid", accessory: "acc_beanie", clothes: "cl_border" } }
+    ];
+
+    /* ==========================================================================
+       BOOTSTRAP & UI CONTROLLERS (Safe DOM Creation — No Raw Text in innerHTML)
+       ========================================================================== */
+    const core = { bus: new EventBus(), registry: null, state: null, renderer: null, storage: null };
+    core.registry = new PartRegistry(core);
+    core.state = new StateManager(core);
+    core.renderer = new AvatarRenderer(core);
+    core.storage = new StorageManager(core);
+
+    [
+      { id: "face", name: "輪郭" }, { id: "hair", name: "髪型" }, { id: "eyes", name: "目" },
+      { id: "brows", name: "眉" }, { id: "nose", name: "鼻" }, { id: "mouth", name: "口" },
+      { id: "detail", name: "特徴" }, { id: "accessory", name: "小物" }, { id: "clothes", name: "服" },
+      { id: "bg", name: "背景" }
+    ].forEach((c) => core.registry.registerCategory(c));
+
+    BUILTIN_PACKS.forEach((p) => core.registry.registerPartPack(p, true));
+
+    // 追加パック「エクストラ」(36種)。SVG文字列のため、取り込みJSONと同じ非信頼ルート(サニタイザ経由)で登録する
+    const EXTRA_PACK = {"id":"kaos-extra-1","name":"エクストラ","description":"髪・目・小物・服・背景など36種の追加パーツ","author":"Claude","parts":{"hair":[{"id":"ex_hair_okappa","name":"おかっぱ","backSvg":"<path d=\"M148 262 C144 142 192 100 256 100 C320 100 368 142 364 262 C364 318 356 350 340 360 L172 360 C156 350 148 318 148 262 Z\" fill=\"{{hair}}\" stroke=\"{{ink}}\" stroke-width=\"{{sw}}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>","frontSvg":"<path d=\"M156 244 C152 142 196 104 256 104 C316 104 360 142 356 244 L346 246 C344 222 342 208 338 198 L174 198 C170 208 168 222 166 246 Z\" fill=\"{{hair}}\" stroke=\"{{ink}}\" stroke-width=\"{{sw}}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M204 128 Q256 110 308 128\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\"0.55\"/>"},{"id":"ex_hair_side","name":"サイドテール","backSvg":"<path d=\"M176 172 C116 168 92 248 108 342 C128 354 156 332 162 284 Z\" fill=\"{{hair}}\" stroke=\"{{ink}}\" stroke-width=\"{{sw}}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M156 240 C154 146 196 102 256 102 C316 102 358 146 356 240 Z\" fill=\"{{hair}}\" stroke=\"{{ink}}\" stroke-width=\"{{sw}}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>","frontSvg":"<path d=\"M158 234 C156 146 198 106 256 106 C314 106 356 146 354 234 C338 204 314 192 290 196 C266 198 244 188 230 168 C212 186 186 198 158 234 Z\" fill=\"{{hair}}\" stroke=\"{{ink}}\" stroke-width=\"{{sw}}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"174\" cy=\"172\" rx=\"13\" ry=\"16\" transform=\"rotate(-20 174 172)\" fill=\"{{accent}}\" stroke=\"{{ink}}\" stroke-width=\"{{sw}}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"},{"id":"ex_hair_braid","name":"三つ編み","backSvg":"<path d=\"M154 242 C152 146 196 102 256 102 C316 102 360 146 358 242 Z\" fill=\"{{hair}}\" stroke=\"{{ink}}\" stroke-width=\"{{sw}}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>","frontSvg":"<path d=\"M158 236 C156 146 198 106 256 106 C314 106 356 146 354 236 C340 208 322 192 300 190 L282 212 L256 184 L230 212 L212 190 C190 192 172 208 158 236 Z\" fill=\"{{hair}}\" stroke=\"{{ink}}\" stroke-width=\"{{sw}}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"144\" cy=\"266\" rx=\"17\" ry=\"21\" fill=\"{{hair}}\" stroke=\"{{ink}}\" stroke-width=\"{{sw}}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"152\" cy=\"300\" rx=\"17\" ry=\"21\" fill=\"{{hair}}\" stroke=\"{{ink}}\" stroke-width=\"{{sw}}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"144\" cy=\"334\" rx=\"17\" ry=\"21\" fill=\"{{hair}}\" stroke=\"{{ink}}\" stroke-width=\"{{sw}}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"152\" cy=\"368\" rx=\"17\" ry=\"21\" fill=\"{{hair}}\" stroke=\"{{ink}}\" stroke-width=\"{{sw}}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"144\" cy=\"402\" rx=\"17\" ry=\"21\" fill=\"{{hair}}\" stroke=\"{{ink}}\" stroke-width=\"{{sw}}\" stroke
